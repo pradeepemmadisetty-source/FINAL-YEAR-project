@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAIP — The Real-Time Gap | Carbon-Aware Computing</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">CAIP <span>Carbon-Aware Computing</span></div>
+      <nav class="nav-links">
+        <a href="#results">Results</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#screenshots">App Screens</a>
+        <a href="#stack">Tech Stack</a>
+        <a href="#docs">Documentation</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <span class="badge">B.Tech. Final Year Project &bull; 2026–2027</span>
+        <h1>The Real-Time Gap: Predicting Grid Carbon Intensity Using Real Generation-Mix and Forecast-Error Data for Carbon-Aware Computing</h1>
+        <p class="subtitle">
+          End-to-end machine learning forecasting and Flask web platform investigating how real generation-mix telemetry and day-ahead forecast errors close the real-time gap in temporal workload scheduling.
+        </p>
+
+        <div class="meta-grid">
+          <div class="meta-card">
+            <div class="meta-label">Student</div>
+            <div class="meta-value">Emmadisetti Kumar Pradeep (23471A05BL)</div>
+          </div>
+          <div class="meta-card">
+            <div class="meta-label">Project Guide</div>
+            <div class="meta-value">Miriyala Lavanya, M.Tech.</div>
+          </div>
+          <div class="meta-card">
+            <div class="meta-label">Department &amp; College</div>
+            <div class="meta-value">CSE, Narasaraopeta Engineering College (Autonomous)</div>
+          </div>
+          <div class="meta-card">
+            <div class="meta-label">Academic Report</div>
+            <div class="meta-value">130 Pages &bull; 34 Figures &bull; 28 Tables</div>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/pradeepemmadisetty-source/FINAL-YEAR-project/blob/main/OUTPUT/03_DOCUMENT/Final_Project_Documentation.pdf" target="_blank" rel="noopener">View 130-Page Project Report (PDF)</a>
+          <a class="btn btn-secondary" href="https://github.com/pradeepemmadisetty-source/FINAL-YEAR-project" target="_blank" rel="noopener">View Source on GitHub</a>
+        </div>
+
+        <div class="notice">
+          <strong>Static Showcase Notice:</strong> GitHub Pages serves static web content only. Live <code>/api/predict</code> ML inference (<code>gb_regressor.pkl</code> &amp; <code>rf_classifier.pkl</code>) and SQLite authentication run on the Python Flask backend in <code>mlprojectzip/app.py</code>.
+        </div>
+      </div>
+    </section>
+
+    <section id="results">
+      <div class="container">
+        <h2>Verified Empirical Results</h2>
+        <p class="section-lead">
+          All metrics below were verified directly against the serialized models and <code>test_samples.csv</code> (<code>n = 5,256</code> hourly test samples from the 35,064-row ENTSO-E/REE + OpenWeather dataset).
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-num">13.196</div>
+            <div class="kpi-title">GB Regressor Test RMSE</div>
+            <div class="kpi-sub">gCO&#8322;eq/kWh &bull; MAE = 7.4162 &bull; R&sup2; = 0.9549</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-num">95.53%</div>
+            <div class="kpi-title">RF Classifier Accuracy</div>
+            <div class="kpi-sub">ROC-AUC = 0.9906 &bull; F1 = 0.9589</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-num">0.188 ms</div>
+            <div class="kpi-title">Single-Sample Latency</div>
+            <div class="kpi-sub">4.07 ms batch inference (n = 5,256)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-num">35 Routes</div>
+            <div class="kpi-title">Flask Web Platform</div>
+            <div class="kpi-sub">REST inference, 24h scheduler, CSV evaluator &amp; OAuth</div>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-bottom: 28px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Model / Baseline (Setting S1)</th>
+                <th>Test RMSE (gCO&#8322;eq/kWh)</th>
+                <th>Test R&sup2;</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Gradient Boosting Regressor (<code>gb_regressor.pkl</code>)</strong></td>
+                <td><strong>13.1960</strong></td>
+                <td><strong>0.9549</strong></td>
+                <td>19 features; MAE = 7.4162</td>
+              </tr>
+              <tr>
+                <td>Persistence Baseline</td>
+                <td>13.4519</td>
+                <td>0.9531</td>
+                <td>1-hour lag baseline</td>
+              </tr>
+              <tr>
+                <td>24-Hour Moving Average</td>
+                <td>39.0682</td>
+                <td>0.6045</td>
+                <td>Rolling 24h mean baseline</td>
+              </tr>
+              <tr>
+                <td>Seasonal Naive (24h)</td>
+                <td>60.3858</td>
+                <td>0.0552</td>
+                <td>Same-hour prior-day baseline</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="gallery">
+          <figure>
+            <img src="assets/chart_07_s1_rmse_mae_vs_baselines.png" alt="S1 Test RMSE and MAE vs Baselines" loading="lazy" />
+            <figcaption>Setting S1 Test RMSE and MAE comparison against Persistence, 24h Moving Average, and Seasonal Naive baselines.</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/chart_10_roc_and_confusion_matrix.png" alt="Multi-Model ROC Curves and RF Confusion Matrix" loading="lazy" />
+            <figcaption>Multi-model ROC curves and Random Forest confusion matrix ([[2280, 111], [124, 2741]]).</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/chart_12_scheduling_savings.png" alt="Carbon Reduction vs Run-Now Baseline" loading="lazy" />
+            <figcaption>Carbon reduction vs. Run-Now baseline and oracle capture share for 2-hour delay-tolerant jobs.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="container">
+        <h2>System Architecture &amp; ML Pipeline</h2>
+        <p class="section-lead">
+          Two-track system pairing offline research modeling (Setting S1 1-h-lag vs. strictly causal Setting S2) with the production Flask web application.
+        </p>
+        <div class="gallery">
+          <figure>
+            <img src="assets/diag_02_system_architecture.png" alt="System Architecture Diagram" loading="lazy" />
+            <figcaption>Two-track architecture of the Carbon-Aware Intelligence Platform (CAIP).</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/diag_03_ml_pipeline.png" alt="End-to-End ML Workflow" loading="lazy" />
+            <figcaption>End-to-end data ingestion, chronological 70/15/15 splitting, feature engineering, training, and scheduling workflow.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <div class="container">
+        <h2>Web Application Screens</h2>
+        <p class="section-lead">
+          Captured screens from the running Flask application (<code>mlprojectzip/app.py</code>).
+        </p>
+        <div class="gallery">
+          <figure>
+            <img src="assets/ss_01_home.png" alt="CAIP Home Page" loading="lazy" />
+            <figcaption>Home page featuring ICICNCT 2026 project overview and 24-hour forecast preview.</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/ss_03_dashboard.png" alt="Operational Dashboard" loading="lazy" />
+            <figcaption>Live operational dashboard with CSV batch evaluator, carbon-intensity histogram, and RF donut chart.</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/ss_04_predict.png" alt="Real-Time Prediction Page" loading="lazy" />
+            <figcaption>Real-time 19-feature carbon-intensity prediction page (sample output: 336.2 gCO&#8322;eq/kWh).</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/ss_05_scheduler.png" alt="Carbon-Aware Scheduler" loading="lazy" />
+            <figcaption>Carbon-aware workload scheduler displaying the 24-hour optimal execution window.</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/ss_06_analytics.png" alt="Research Analytics Page" loading="lazy" />
+            <figcaption>Research analytics page showing top-10 feature importance and ablation study results.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="stack">
+      <div class="container">
+        <h2>Technology Stack</h2>
+        <p class="section-lead">Verified libraries and runtime components used across the ML pipeline and web server.</p>
+        <div class="stack-list">
+          <span class="pill">Python 3.11</span>
+          <span class="pill">scikit-learn 1.8.0</span>
+          <span class="pill">GradientBoostingRegressor</span>
+          <span class="pill">RandomForestClassifier</span>
+          <span class="pill">pandas &amp; numpy</span>
+          <span class="pill">joblib</span>
+          <span class="pill">Flask &amp; Flask-Login</span>
+          <span class="pill">Flask-SQLAlchemy (SQLite)</span>
+          <span class="pill">Authlib (Google OAuth 2.0)</span>
+          <span class="pill">Gunicorn WSGI</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="docs">
+      <div class="container">
+        <h2>Documentation &amp; Repository Artifacts</h2>
+        <p class="section-lead">
+          Complete NEC Autonomous format academic documentation and verification outputs stored in the repository.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/pradeepemmadisetty-source/FINAL-YEAR-project/blob/main/OUTPUT/03_DOCUMENT/Final_Project_Documentation.pdf" target="_blank" rel="noopener">Final_Project_Documentation.pdf (130 pp.)</a>
+          <a class="btn btn-secondary" href="https://github.com/pradeepemmadisetty-source/FINAL-YEAR-project/blob/main/OUTPUT/03_DOCUMENT/Final_Project_Documentation.docx" target="_blank" rel="noopener">Final_Project_Documentation.docx</a>
+          <a class="btn btn-secondary" href="https://github.com/pradeepemmadisetty-source/FINAL-YEAR-project/blob/main/OUTPUT/README.md" target="_blank" rel="noopener">OUTPUT/README.md</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Emmadisetti Kumar Pradeep (23471A05BL) &bull; Department of CSE, Narasaraopeta Engineering College (Autonomous) &bull; 2026–2027
+    </div>
+  </footer>
+</body>
+</html>
