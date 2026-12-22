@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b3b35">
+  <title>IEEE Research Paper · Carbon-Aware Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+</head>
+<body class="home-body">
+
+  <!-- ── Top Navbar ── -->
+  <header class="home-nav">
+    <div class="container home-nav-inner">
+      <a class="home-brand" href="{{ url_for('home') }}">
+        <span class="home-brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12V2"/><path d="M12 12l7.5-7.5"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+        </span>
+        <span><strong>Carbon-Aware</strong><small>Intelligence Platform</small></span>
+      </a>
+
+      <nav class="home-nav-links" aria-label="Paper navigation">
+        <a href="{{ url_for('home') }}">← Home</a>
+        <a href="{{ url_for('home') }}#benchmarks">Benchmarks</a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('page_6') }}">About Research</a>
+        {% endif %}
+      </nav>
+
+      <div class="home-nav-actions">
+        <a href="{{ url_for('download_paper') }}" class="btn-outline">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Download PDF{% if paper_size_kb %} ({{ paper_size_kb }} KB){% endif %}</span>
+        </a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('page_0') }}" class="btn-solid">Open Dashboard →</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn-solid">Sign In →</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main style="padding: 28px 0 48px;">
+    <div class="container">
+      <!-- Paper Metadata Banner -->
+      <div class="bench-panel" style="margin-bottom: 18px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+          <div style="max-width:860px;">
+            <p class="section-eyebrow">2026 2nd International Conference on Intelligent Communication Networks and Computational Techniques (ICICNCT)</p>
+            <h1 style="margin:6px 0 10px; font-size:clamp(22px, 2.4vw, 30px); font-weight:800; letter-spacing:-0.03em; line-height:1.2;">
+              The Real-Time Gap: Predicting Grid Carbon Intensity Using Real Generation-Mix and Forecast-Error Data for Carbon-Aware Computing
+            </h1>
+            <p style="margin:0 0 12px; font-size:13.5px; color:var(--ink-soft); line-height:1.6;">
+              <strong>Authors:</strong> M. Jhansi Lakshmi, Emmadisetty Kumar Pradeep, Velpula Harish, Dr. Chunduri Madhurya, Geeta Mahadeo Ambildhuke, M. Lavanya, M. Vineela Rani
+            </p>
+            <p style="margin:0; font-size:13.5px; color:var(--ink-soft); line-height:1.65;">
+              <strong>Abstract Summary:</strong> Benchmarks six regressors against persistence, seasonal-naive, and moving-average baselines on hourly Spanish grid data (ENTSO-E/REE, 2015–2018, 35,064 records) with weather from five cities. Tuned Gradient Boosting reaches RMSE 13.20 gCO₂/kWh (R² = 0.955), while strictly causal 1–24 h forecasts reduce job carbon intensity by 10.9%–11.5% in simulated 24 h scheduling—capturing 74–78% of oracle savings.
+            </p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px; flex-shrink:0;">
+            <a href="{{ url_for('view_paper') }}" target="_blank" rel="noopener" class="btn-solid">
+              <span>Open PDF Fullscreen ↗</span>
+            </a>
+            <a href="{{ url_for('download_paper') }}" class="btn-outline">
+              <span>Download IEEE PDF</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Embedded Full IEEE PDF Reader -->
+      <div class="bench-panel" style="padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; padding:0 4px; flex-wrap:wrap;">
+          <span style="font-size:12.5px; font-weight:700; color:var(--forest);">IEEEtran Full Paper Reader · 6 Pages · ©2026 IEEE</span>
+          <span style="font-size:12px; color:var(--ink-muted);">If the viewer does not load in your browser, <a href="{{ url_for('view_paper') }}" target="_blank" rel="noopener" style="color:var(--teal); font-weight:700; text-decoration:underline;">open the PDF directly ↗</a></span>
+        </div>
+        <div style="width:100%; height:82vh; min-height:680px; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#1c1f1e;">
+          <iframe src="{{ url_for('view_paper') }}" width="100%" height="100%" style="border:none;" title="The Real-Time Gap IEEE Research Paper"></iframe>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

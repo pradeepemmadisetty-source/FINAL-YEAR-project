@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b3b35">
+  <title>Carbon-Aware Intelligence Platform · Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+</head>
+<body class="home-body">
+
+  <!-- ── Sticky Top Navbar ── -->
+  <header class="home-nav">
+    <div class="container home-nav-inner">
+      <a class="home-brand" href="{{ url_for('home') }}">
+        <span class="home-brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12V2"/><path d="M12 12l7.5-7.5"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+        </span>
+        <span><strong>Carbon-Aware</strong><small>Intelligence Platform</small></span>
+      </a>
+
+      <nav class="home-nav-links" aria-label="Home sections">
+        <a href="#overview">Overview</a>
+        <a href="#platform">Modules</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#benchmarks">Benchmarks</a>
+      </nav>
+
+      <div class="home-nav-actions">
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('page_0') }}" class="btn-solid">Open Dashboard →</a>
+          <a href="{{ url_for('logout') }}" class="btn-outline">Sign out</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn-outline">Sign In</a>
+          <a href="{{ url_for('register') }}" class="btn-solid">Get Started →</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ── Hero Section ── -->
+    <section class="hero-section" id="overview">
+      <div class="container">
+        <div class="hero-card">
+          <div class="hero-grid-bg" aria-hidden="true"></div>
+          <div class="hero-glow" aria-hidden="true"></div>
+
+          <div class="hero-content">
+            <div class="hero-badge">
+              <span class="hero-badge-dot" aria-hidden="true"></span>
+              <span>ICICNCT 2026 · The Real-Time Gap (Spain Grid 2015–2018)</span>
+            </div>
+            <h1>Bridging <span>The Real-Time Gap</span> in Carbon-Aware Computing.</h1>
+            <p>
+              Baseline-controlled grid carbon intensity forecasting on 35,040 hourly Spanish ENTSO-E/REE
+              and OpenWeather records: Gradient Boosting reaches RMSE 13.20 gCO₂/kWh (R² = 0.955) in S1 nowcasting,
+              strictly causal 24 h forecasts cut RMSE by 39%–49% over persistence, and forecast-based scheduling
+              saves 10.9%–11.5% carbon per job.
+            </p>
+            <div class="hero-cta-row">
+              {% if current_user.is_authenticated %}
+                <a href="{{ url_for('page_0') }}" class="btn-hero-primary">Open Live Dashboard →</a>
+                <a href="{{ url_for('page_1') }}" class="btn-hero-ghost">Run Live Prediction</a>
+              {% else %}
+                <a href="{{ url_for('login') }}" class="btn-hero-primary">Sign In to Platform →</a>
+                <a href="{{ url_for('register') }}" class="btn-hero-ghost">Create Account</a>
+              {% endif %}
+              <a href="{{ url_for('paper') }}" class="btn-hero-ghost">IEEE Research Paper</a>
+            </div>
+          </div>
+
+          <div class="hero-preview">
+            <div class="preview-header">
+              <span>24-Hour Grid Forecast Preview</span>
+              <span class="preview-pill">Live Model Output</span>
+            </div>
+            <div class="preview-chart-wrap">
+              <canvas id="heroForecastChart"></canvas>
+            </div>
+            <div class="preview-mini-stats">
+              <div class="preview-mini-stat">
+                <strong>{{ stats.best_r2 }}</strong>
+                <span>GB Test R²</span>
+              </div>
+              <div class="preview-mini-stat">
+                <strong>{{ stats.rf_auc }}</strong>
+                <span>RF ROC AUC</span>
+              </div>
+              <div class="preview-mini-stat">
+                <strong>{{ stats.median_ci }}</strong>
+                <span>Split (gCO₂/kWh)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Live Benchmark KPI Strip ── -->
+        <div class="kpi-strip">
+          <div class="kpi-tile">
+            <span>Best Regressor R²</span>
+            <strong>{{ stats.best_r2_pct }}%</strong>
+            <small>{{ stats.best_model }} on held-out test set</small>
+          </div>
+          <div class="kpi-tile">
+            <span>Classifier Accuracy</span>
+            <strong>{{ stats.rf_acc }}%</strong>
+            <small>Random Forest · AUC {{ stats.rf_auc }}</small>
+          </div>
+          <div class="kpi-tile">
+            <span>Prediction Error (RMSE)</span>
+            <strong>{{ stats.best_rmse }}</strong>
+            <small>gCO₂eq/kWh · MAE {{ stats.best_mae }}</small>
+          </div>
+          <div class="kpi-tile">
+            <span>Evaluated Dataset</span>
+            <strong>{{ "{:,}".format(stats.n_samples) }}</strong>
+            <small>Hourly test rows · {{ stats.n_features }} engineered features</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Interactive Platform Modules ── -->
+    <section class="home-section" id="platform">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">Platform Capabilities</p>
+            <h2>Six Integrated Research & Operations Modules</h2>
+            <p>Every model artifact, prediction endpoint, batch CSV evaluator, and scheduling solver is wired live to the trained scikit-learn pipeline.</p>
+          </div>
+        </div>
+
+        <div class="module-grid">
+          <a href="{{ url_for('page_0') }}" class="module-card">
+            <div class="module-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+            </div>
+            <h3>Live Dashboard & CSV Evaluator</h3>
+            <p>Monitor intensity distributions and upload external CSV datasets to score all rows and refresh visualizations in real time.</p>
+            <span class="module-link">Open Dashboard →</span>
+          </a>
+
+          <a href="{{ url_for('page_1') }}" class="module-card">
+            <div class="module-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <h3>Real-Time Carbon Predictor</h3>
+            <p>Run 19-feature inference with Low/High-carbon regime presets, confidence scoring, and intensity gauge visualization.</p>
+            <span class="module-link">Launch Predictor →</span>
+          </a>
+
+          <a href="{{ url_for('page_2') }}" class="module-card">
+            <div class="module-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <h3>Carbon-Aware Scheduler</h3>
+            <p>Identify optimal contiguous execution windows across 24 hours and compute avoided kg CO₂eq for AI training, ETL, and CI/CD workloads.</p>
+            <span class="module-link">Open Scheduler →</span>
+          </a>
+
+          <a href="{{ url_for('page_3') }}" class="module-card">
+            <div class="module-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </div>
+            <h3>Research & Ablation Analytics</h3>
+            <p>Inspect feature importance rankings and controlled ablation experiments demonstrating the impact of temporal lag signals.</p>
+            <span class="module-link">View Analytics →</span>
+          </a>
+
+          <a href="{{ url_for('page_4') }}" class="module-card">
+            <div class="module-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <h3>Model Performance & ROC</h3>
+            <p>Compare 6 regressors across train/validation/test splits alongside Random Forest confusion matrices and multi-model ROC curves.</p>
+            <span class="module-link">Compare Models →</span>
+          </a>
+
+          <a href="{{ url_for('paper') }}" class="module-card">
+            <div class="module-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3>IEEE Research Paper</h3>
+            <p>Read or download the full ICICNCT 2026 IEEE paper: "The Real-Time Gap: Predicting Grid Carbon Intensity..."</p>
+            <span class="module-link">Read IEEE Paper →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Pipeline Architecture ── -->
+    <section class="home-section" id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">System Architecture</p>
+            <h2>End-to-End Carbon-Aware ML Pipeline</h2>
+            <p>Designed to bridge historical grid telemetry with actionable workload scheduling decisions.</p>
+          </div>
+        </div>
+
+        <div class="arch-grid">
+          <div class="arch-card">
+            <span class="arch-num">01</span>
+            <h4>Telemetry & Quality Audit</h4>
+            <p>Fuses 35,064 ENTSO-E/REE hourly mix rows with 178,396 OpenWeather records across 5 Spanish cities using IPCC AR5 lifecycle factors (35,040 net rows).</p>
+          </div>
+          <div class="arch-card">
+            <span class="arch-num">02</span>
+            <h4>S1 & S2 Feature Sets</h4>
+            <p>Evaluates 19-feature 1h-lag nowcasting (S1) alongside strictly causal 1–24 h forecasts (S2) using issue-time lags and published day-ahead forecasts.</p>
+          </div>
+          <div class="arch-card">
+            <span class="arch-num">03</span>
+            <h4>Baseline-Controlled ML</h4>
+            <p>Benchmarks 6 regressors & 4 classifiers against persistence, seasonal-naive, and 24 h moving-average baselines with Diebold–Mariano significance tests.</p>
+          </div>
+          <div class="arch-card">
+            <span class="arch-num">04</span>
+            <h4>Carbon-Aware Scheduler</h4>
+            <p>Shifts flexible jobs within 6–24 h windows, saving 10.9%–11.5% carbon per 2 h job (capturing 74–78% of oracle savings vs 2.7% for historical profiles).</p>
+          </div>
+        </div>
+
+        <div class="ablation-callout">
+          <div>
+            <strong>Key Ablation & Causality Finding:</strong> In S1 nowcasting, removing lag and rolling carbon features reduces tuned Gradient Boosting R² from
+            <strong>0.9549</strong> to <strong>0.0750</strong> (99.86% importance on <code>c<sub>t−1</sub></code>); at strictly causal 24 h horizons (S2), Ridge and GB beat persistence by <strong>49%</strong> and <strong>39%</strong> RMSE.
+          </div>
+          <a href="{{ url_for('page_3') }}" class="btn-outline" style="white-space:nowrap;">Inspect Ablation & S2 Horizons →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Benchmark Summary Table ── -->
+    <section class="home-section" id="benchmarks">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">Experimental Results</p>
+            <h2>Regression Benchmark Summary</h2>
+          </div>
+          <a href="{{ url_for('page_4') }}" class="btn-outline">Full Metrics & ROC Curves →</a>
+        </div>
+
+        <div class="bench-panel">
+          <div class="table-scroll">
+            <table class="bench-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Validation RMSE</th>
+                  <th>Validation R²</th>
+                  <th>Test RMSE</th>
+                  <th>Test MAE</th>
+                  <th>Test R²</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for b in benchmarks.s1_baselines %}
+                <tr style="background:#fafcfb; color:var(--ink-soft);">
+                  <td>{{ b.Model }} <span class="best-pill" style="background:#e9efec; color:var(--ink-soft);">Baseline</span></td>
+                  <td>—</td>
+                  <td>{{ '%.4f'|format(b.Val_R2) }}</td>
+                  <td>{{ '%.2f'|format(b.Test_RMSE) }}</td>
+                  <td>{{ '%.2f'|format(b.Test_MAE) }}</td>
+                  <td>{{ '%.4f'|format(b.Test_R2) }}</td>
+                </tr>
+                {% endfor %}
+                {% for m in metrics %}
+                <tr class="{% if m.Model == stats.best_model %}is-best{% endif %}">
+                  <td>
+                    {{ m.Model }}
+                    {% if m.Model == stats.best_model %}<span class="best-pill">Best Model (Beats Persistence, p &lt; 0.001)</span>{% endif %}
+                  </td>
+                  <td>{{ '%.3f'|format(m.Val_RMSE) }}</td>
+                  <td>{{ '%.4f'|format(m.Val_R2) }}</td>
+                  <td>{{ '%.3f'|format(m.Test_RMSE) }}</td>
+                  <td>{{ '%.3f'|format(m.Test_MAE) }}</td>
+                  <td>{{ '%.4f'|format(m.Test_R2) }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="home-footer">
+    <div class="container home-footer-inner">
+      <div>
+        <strong>Carbon-Aware Intelligence Platform</strong> · Spain Grid Research (ENTSO-E & OpenWeather, 2015–2018)
+      </div>
+      <div class="home-footer-links">
+        <a href="{{ url_for('page_0') }}">Dashboard</a>
+        <a href="{{ url_for('page_1') }}">Prediction</a>
+        <a href="{{ url_for('page_2') }}">Scheduler</a>
+        <a href="{{ url_for('page_5') }}">Dataset</a>
+        <a href="{{ url_for('page_6') }}">About Research</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    const previewCi = {{ stats.preview_ci | tojson }};
+    const previewProb = {{ stats.preview_prob | tojson }};
+    new Chart(document.getElementById('heroForecastChart'), {
+      type: 'line',
+      data: {
+        labels: previewCi.map((_, i) => `${String(i).padStart(2, '0')}:00`),
+        datasets: [{
+          label: 'Predicted gCO₂/kWh',
+          data: previewCi,
+          borderColor: '#8ce1b2',
+          backgroundColor: 'rgba(140, 225, 178, 0.16)',
+          fill: true,
+          tension: 0.35,
+          borderWidth: 2.5,
+          pointRadius: 2.5,
+          pointBackgroundColor: previewProb.map(p => p >= 50 ? '#8ce1b2' : '#f38b73')
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#041714',
+            callbacks: { label: (ctx) => ` ${ctx.raw} gCO₂/kWh` }
+          }
+        },
+        scales: {
+          y: { grid: { color: 'rgba(255,255,255,0.09)' }, ticks: { color: '#a9c9bc', font: { size: 10 } } },
+          x: { grid: { display: false }, ticks: { color: '#a9c9bc', maxTicksLimit: 8, font: { size: 10 } } }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

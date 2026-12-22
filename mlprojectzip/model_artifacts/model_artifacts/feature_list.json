@@ -1,0 +1,1 @@
+["total load actual", "total load forecast", "load_forecast_error", "solar_forecast_error", "wind_forecast_error", "hour_sin", "hour_cos", "day_of_week", "month", "is_weekend", "carbon_lag_1h", "carbon_lag_24h", "carbon_roll_mean_24h", "carbon_roll_std_24h", "temp_avg", "wind_speed_avg", "clouds_avg", "rain_1h_avg", "humidity_avg"]

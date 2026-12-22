@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="panel empty-page" style="margin-top:32px;">
+  <span class="error-code-badge">{{ error_code|default('404') }}</span>
+  <h2>{{ error_heading|default('Page not found') }}</h2>
+  <p>{{ error_message|default('The requested research interface does not exist or has moved.') }}</p>
+  <a class="btn-primary" href="{{ url_for('page_0') }}" style="margin-top:14px;">Return to Dashboard →</a>
+</section>
+{% endblock %}

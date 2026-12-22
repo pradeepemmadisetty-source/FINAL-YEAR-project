@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow accent">Baseline-Controlled Evaluation · Tables III &amp; IV, Fig. 3</p>
+  <h2>Model Performance &amp; Significance</h2>
+  <p>Comparison of six regression architectures against three naive baselines (Persistence, Seasonal Naive, 24 h Moving Average) with Diebold–Mariano tests, plus Random Forest classification vs. the persistence rule.</p>
+</section>
+
+<!-- ── Regression & Baselines Comparison Table ── -->
+<section class="content-grid" style="grid-template-columns:1fr; margin-bottom:20px;">
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Table III · Setting S1 (Chronological 70/15/15 Split)</p><h2>Regression Models vs. Trivial Baselines</h2></div>
+      <span class="placeholder-tag">Only GB Beats Persistence (13.20 vs 13.45)</span>
+    </div>
+
+    <div class="table-scroll" style="margin-top:10px;">
+      <table class="data-table metrics-table">
+        <thead>
+          <tr><th>Model / Baseline</th><th>Train R²</th><th>Val R²</th><th>Test RMSE</th><th>Test MAE</th><th>Test R²</th><th>Gap (Train−Test)</th></tr>
+        </thead>
+        <tbody>
+          {% for b in benchmarks.s1_baselines %}
+          <tr style="background:#fafcfb; color:var(--ink-soft);">
+            <td><strong>{{ b.Model }}</strong> <span class="badge" style="background:#e9efec; color:var(--ink-soft); font-size:10px; padding:2px 7px; margin-left:6px;">Baseline</span></td>
+            <td>—</td>
+            <td>{{ '%.4f'|format(b.Val_R2) }}</td>
+            <td>{{ '%.2f'|format(b.Test_RMSE) }}</td>
+            <td>{{ '%.2f'|format(b.Test_MAE) }}</td>
+            <td>{{ '%.4f'|format(b.Test_R2) }}</td>
+            <td>—</td>
+          </tr>
+          {% endfor %}
+          {% for m in metrics %}
+          <tr {% if m.Model == 'Gradient Boosting' %}class="row-green"{% endif %}>
+            <td>
+              <strong>{{ m.Model }}</strong>
+              {% if m.Model == 'Gradient Boosting' %}
+              <span class="badge badge-low" style="margin-left:6px; font-size:10px; padding:2px 8px;">Best (1.9% Skill)</span>
+              {% endif %}
+            </td>
+            <td>{{ '%.4f'|format(m.Train_R2) }}</td>
+            <td>{{ '%.4f'|format(m.Val_R2) }}</td>
+            <td>{{ '%.3f'|format(m.Test_RMSE) }}</td>
+            <td>{{ '%.3f'|format(m.Test_MAE) }}</td>
+            <td><strong>{{ '%.4f'|format(m.Test_R2) }}</strong></td>
+            <td>{{ '%.3f'|format(m.Train_R2 - m.Test_R2) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+
+<!-- ── Statistical Significance (Table IV) + Classifier Comparison ── -->
+<section class="content-grid" style="margin-bottom:20px;">
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Table IV · Statistical Evidence (S1)</p><h2>Diebold–Mariano &amp; Block-Bootstrap CI</h2></div>
+      <span class="placeholder-tag">24 h Blocks · 2,000 Resamples</span>
+    </div>
+    <div class="table-scroll" style="margin-top:12px;">
+      <table class="data-table" style="margin-top:0;">
+        <thead><tr><th>Model vs Persistence</th><th>ΔRMSE (gCO₂/kWh)</th><th>95% Block-Bootstrap CI</th><th>DM Stat (<em>p</em>)</th></tr></thead>
+        <tbody>
+          {% for row in benchmarks.s1_significance %}
+          <tr {% if row.delta_rmse < 0 %}class="row-green"{% endif %}>
+            <td><strong>{{ row.Model }}</strong></td>
+            <td>{{ '%+.2f'|format(row.delta_rmse) }}</td>
+            <td><code>{{ row.ci }}</code></td>
+            <td><strong>{{ '%+.2f'|format(row.dm) }}</strong> ({{ row.p }})</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:12.5px; color:var(--ink-soft); margin:12px 0 0; line-height:1.55;">
+      Negative ΔRMSE indicates better accuracy than Persistence (<code>c_t-1</code> = 13.45). Over 5 rolling-origin blocks, Gradient Boosting (14.34 ± 2.44) and Persistence (14.50 ± 2.38) remain closely matched.
+    </p>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Section IV-E · Execution Window Labels</p><h2>Classifier vs. Persistence Rule</h2></div>
+      <span class="placeholder-tag">Median Boundary 276.4</span>
+    </div>
+    <div class="table-scroll" style="margin-top:12px;">
+      <table class="data-table" style="margin-top:0;">
+        <thead><tr><th>Classifier</th><th>ROC AUC</th><th>Accuracy</th><th>Role</th></tr></thead>
+        <tbody>
+          {% for c in benchmarks.classification_summary %}
+          <tr {% if c.Classifier == 'Random Forest' %}class="row-green"{% endif %}>
+            <td><strong>{{ c.Classifier }}</strong></td>
+            <td><strong>{{ '%.4f'|format(c.AUC) }}</strong></td>
+            <td>{{ '%.2f'|format(c.Accuracy) }}%</td>
+            <td><span style="font-size:12px; color:var(--ink-soft);">{{ c.Note }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+
+<!-- ── Confusion Matrix & Multi-Model ROC Curves ── -->
+<section class="content-grid">
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Random Forest Classifier · Fig. 3</p><h2>Confusion Matrix</h2></div>
+      <span class="placeholder-tag">5,256 Test Samples</span>
+    </div>
+    <div class="confusion-wrap">
+      {% set m = confusion.matrix %}
+      {% set labels = confusion.labels %}
+      {% set tp = m[1][1] %} {% set tn = m[0][0] %}
+      {% set fp = m[0][1] %} {% set fn = m[1][0] %}
+      {% set total = tp + tn + fp + fn %}
+      <table class="confusion-table">
+        <thead><tr><th></th>{% for l in labels %}<th>Pred: {{ l }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for i in range(labels|length) %}
+          <tr>
+            <th>Actual: {{ labels[i] }}</th>
+            {% for j in range(labels|length) %}
+            <td class="cm-cell {% if i==j %}cm-diag{% else %}cm-off{% endif %}">
+              <strong>{{ "{:,}".format(m[i][j]) }}</strong>
+              <small>{{ '%.1f'|format((m[i][j] / total * 100) if total else 0) }}% of set</small>
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="cm-stats">
+        <div class="cm-stat"><span>Accuracy</span><strong>{{ '%.2f'|format(((tp+tn)/total*100) if total else 0) }}%</strong></div>
+        <div class="cm-stat"><span>Precision</span><strong>{{ '%.2f'|format((tp/(tp+fp)*100) if (tp+fp) else 0) }}%</strong></div>
+        <div class="cm-stat"><span>Recall</span><strong>{{ '%.2f'|format((tp/(tp+fn)*100) if (tp+fn) else 0) }}%</strong></div>
+        <div class="cm-stat"><span>F1 Score</span><strong>{{ '%.3f'|format((2*tp/(2*tp+fp+fn)) if (2*tp+fp+fn) else 0) }}</strong></div>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Classifier Discrimination · Fig. 3</p><h2>ROC Curves (with Persistence Rule)</h2></div>
+      <span class="placeholder-tag">RF AUC = 0.9906</span>
+    </div>
+    <div class="chart-box chart-box-lg">
+      <canvas id="rocChart"></canvas>
+    </div>
+  </article>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const roc = {{ roc | tojson }};
+const colors = {
+  'Persistence Rule': '#111827',
+  'Logistic Regression': '#d97706',
+  'Decision Tree': '#7c3aed',
+  'Random Forest': '#0d7564',
+  'Gradient Boosting': '#b33922'
+};
+
+const datasets = Object.entries(roc).map(([name, d]) => {
+  const step = Math.max(1, Math.floor(d.fpr.length / 120));
+  const pts = [];
+  for (let i = 0; i < d.fpr.length; i += step) {
+    pts.push({ x: d.fpr[i], y: d.tpr[i] });
+  }
+  const lastIdx = d.fpr.length - 1;
+  if (lastIdx >= 0 && (lastIdx % step !== 0)) {
+    pts.push({ x: d.fpr[lastIdx], y: d.tpr[lastIdx] });
+  }
+  const isPers = name === 'Persistence Rule';
+  return {
+    label: `${name} (AUC = ${d.auc.toFixed(3)})`,
+    data: pts,
+    borderColor: colors[name] || '#4e635c',
+    backgroundColor: 'transparent',
+    showLine: true,
+    borderDash: isPers ? [4, 4] : [],
+    borderWidth: name === 'Random Forest' ? 3 : 2,
+    pointRadius: 0,
+    tension: 0.12
+  };
+});
+
+datasets.push({
+  label: 'Random Baseline (AUC = 0.500)',
+  data: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+  borderColor: '#9fb3ab',
+  borderDash: [5, 5],
+  showLine: true,
+  borderWidth: 1.3,
+  pointRadius: 0
+});
+
+new Chart(document.getElementById('rocChart'), {
+  type: 'scatter',
+  data: { datasets },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10, font: { size: 11, weight: '600' } } },
+      tooltip: {
+        backgroundColor: '#072621',
+        callbacks: { label: (ctx) => ` ${ctx.dataset.label}: FPR=${ctx.parsed.x.toFixed(3)}, TPR=${ctx.parsed.y.toFixed(3)}` }
+      }
+    },
+    scales: {
+      x: { type: 'linear', min: 0, max: 1, title: { display: true, text: 'False Positive Rate' }, grid: { color: '#e6f0eb' } },
+      y: { type: 'linear', min: 0, max: 1, title: { display: true, text: 'True Positive Rate' }, grid: { color: '#e6f0eb' } }
+    }
+  }
+});
+</script>
+{% endblock %}

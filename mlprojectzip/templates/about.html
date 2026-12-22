@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow accent">ICICNCT 2026 · Methodology &amp; Publication</p>
+  <h2>The Real-Time Gap: Research Overview &amp; IEEE Paper</h2>
+  <p>Predicting Grid Carbon Intensity Using Real Generation-Mix and Forecast-Error Data for Carbon-Aware Computing — a baseline-controlled study on 35,064 hourly Spanish grid records (2015–2018).</p>
+</section>
+
+<!-- ── End-to-End Architecture Strip (Fig. 1) ── -->
+<section class="pipeline-strip" aria-label="System architecture pipeline">
+  <div class="pipeline-step">
+    <span class="pipeline-step-num">01</span>
+    <h4>Telemetry &amp; Target (Eq. 1)</h4>
+    <p>35,064 ENTSO-E/REE hourly mix rows + 178,396 OpenWeather records (5 cities), weighted by IPCC AR5 lifecycle factors (35,040 net rows).</p>
+  </div>
+  <div class="pipeline-step">
+    <span class="pipeline-step-num">02</span>
+    <h4>S1 &amp; S2 Feature Sets</h4>
+    <p>19 features across load, forecast errors, calendar, lags &amp; weather tested under S1 (1 h lag nowcast) and S2 (strictly causal h = 1–24 h).</p>
+  </div>
+  <div class="pipeline-step">
+    <span class="pipeline-step-num">03</span>
+    <h4>Baselines &amp; Significance</h4>
+    <p>6 regressors &amp; 4 classifiers benchmarked against Persistence, Seasonal Naive &amp; 24 h Moving Average with block-bootstrap &amp; DM tests.</p>
+  </div>
+  <div class="pipeline-step">
+    <span class="pipeline-step-num">04</span>
+    <h4>Carbon-Aware Scheduler</h4>
+    <p>Shifts flexible 1–4 h jobs inside 6–24 h windows; achieves 10.9%–11.5% reduction (74–78% of 14.8% oracle saving) with 0 deadline misses.</p>
+  </div>
+</section>
+
+<!-- ── Main Content Grid: Overview & IEEE Publication Card ── -->
+<section class="content-grid" style="margin-bottom:20px;">
+  <article class="panel panel-wide">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Paper Summary</p><h2>Research Methodology &amp; Findings</h2></div>
+      <span class="placeholder-tag">Spain ENTSO-E/REE · 2015–2018</span>
+    </div>
+    <div class="about-body">
+      <h3>The Real-Time Gap</h3>
+      <p>Carbon-aware schedulers require an accurate carbon-intensity signal, yet real-time grid feeds often lag by one hour or more while workloads depend on multi-hour horizons. We evaluate the full chain from bottom-up intensity estimation and baseline-controlled forecasting to avoided carbon in workload scheduling.</p>
+
+      <h3>Dataset &amp; Quality Audit (Table II)</h3>
+      <p>Public hourly Spanish generation and load data (35,064 × 29) is merged with 178,396 OpenWeather observations across Madrid, Barcelona, Valencia, Seville, and Bilbao (3,076 city-hour duplicates resolved by averaging). After dropping 2 empty columns, interpolating small gaps (≤8 h), and extracting 24 h lags, 35,040 rows remain in a chronological 70/15/15 split (24,528 train / 5,256 val / 5,256 test).</p>
+
+      <h3>Setting S1 vs. Setting S2 (Strictly Causal)</h3>
+      <ul>
+        <li><strong>S1 (One-Hour-Lag Nowcast):</strong> Tuned Gradient Boosting reaches RMSE 13.20 gCO₂/kWh (R² = 0.9549), beating Persistence (13.45) by 1.9% (Diebold–Mariano = −4.50, <em>p</em> &lt; 0.001). 99.86% of split importance sits on <code>carbon_lag_1h</code>.</li>
+        <li><strong>S2 (Strictly Causal h = 1–24 h):</strong> Using only issue-time lags (<code>t−h</code>) and published day-ahead forecasts, ML beats persistence at every horizon—reaching <strong>39% (GB)</strong> and <strong>49% (Ridge)</strong> RMSE reduction at 24 h.</li>
+        <li><strong>Classification:</strong> Random Forest achieves AUC 0.9906 and 95.53% accuracy around the training median (276.4 gCO₂/kWh), compared to 0.9881 AUC / 95.30% for the persistence rule.</li>
+      </ul>
+
+      <h3>Ablation &amp; Emission-Factor Sensitivity</h3>
+      <p>Removing lag/rolling features in Table V drops tuned Gradient Boosting R² from 0.955 to 0.075. Excluding pumped-storage consumption (Spearman ρ = 0.998) or perturbing all IPCC emission factors by ±20% (50 draws, mean ρ = 0.999) shifts only ~1.8–1.9% of low/high labels and keeps 2 h/24 h scheduling savings stable at 10.7%–11.1%.</p>
+
+      <h3>End-to-End Scheduling (Table VI)</h3>
+      <p>For 2 h jobs within a 24 h deadline window, S2 forecast-based scheduling lowers average-intensity carbon per job by 10.9% (GB) to 11.5% (Ridge), capturing 74–78% of the 14.8% oracle saving vs. 3.5% for seasonal-naive and 2.7% for a 7-day historical profile.</p>
+    </div>
+  </article>
+
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <article class="panel" style="border-color:#b6e2cc;">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow accent">ICICNCT 2026 · Publication</p>
+          <h2>IEEE Research Paper</h2>
+        </div>
+        <span class="eval-tag">PDF · {{ paper_size_kb|default(412) }} KB</span>
+      </div>
+      <p style="font-size:13px; color:var(--ink-soft); line-height:1.55; margin:12px 0 10px;">
+        <strong>{{ benchmarks.paper_meta.title }}</strong>
+      </p>
+      <p style="font-size:12px; color:var(--ink-muted); line-height:1.5; margin:0 0 14px;">
+        {{ benchmarks.paper_meta.authors | join(', ') }}
+      </p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <a href="{{ url_for('paper') }}" class="btn-primary" style="width:100%;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Open Dedicated Paper Reader</span>
+        </a>
+        <button type="button" class="btn-upload-action" id="togglePdfViewerBtn" style="width:100%; padding:10px;">
+          <span id="togglePdfLabel">Hide Embedded Reader</span>
+        </button>
+        <a href="{{ url_for('download_paper') }}" class="btn-upload-action" style="width:100%; padding:10px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Download Full IEEE PDF</span>
+        </a>
+      </div>
+      <div style="margin-top:14px; padding-top:10px; border-top:1px solid var(--line); font-size:11.5px; color:var(--ink-muted);">
+        ©2026 IEEE · ICICNCT · Reproducible on public ENTSO-E data
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">Quick Reference</p><h2>Key Benchmark Numbers</h2></div></div>
+      <div class="about-stats">
+        {% for label, val in [
+          ('S1 Best Regressor (GB) R²','0.9549 (RMSE 13.20)'),
+          ('S1 Persistence Baseline','0.9531 (RMSE 13.45)'),
+          ('S2 24 h Causal Reduction','39% GB · 49% Ridge'),
+          ('RF Classifier AUC / Acc','0.9906 / 95.53%'),
+          ('24 h Scheduling Saving','10.9%–11.5% (Oracle 14.8%)'),
+          ('Median Threshold','276.4 gCO₂/kWh'),
+          ('Net Dataset Split','24,528 / 5,256 / 5,256'),
+          ('Region & Period','Spain (2015–2018 UTC)')
+        ] %}
+        <div class="astat">
+          <span>{{ label }}</span>
+          <strong>{{ val }}</strong>
+        </div>
+        {% endfor %}
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ── Embedded IEEE Paper Viewer ── -->
+<section id="paperViewerSection" class="content-grid" style="grid-template-columns:1fr; display:grid; margin-bottom:24px;">
+  <article class="panel" style="padding:18px;">
+    <div class="panel-heading" style="margin-bottom:12px;">
+      <div>
+        <p class="eyebrow accent">Document Viewer</p>
+        <h2>The Real-Time Gap — IEEE ICICNCT 2026 Paper</h2>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a href="{{ url_for('view_paper') }}" target="_blank" rel="noopener" class="btn-upload-action" style="font-size:11.5px; padding:6px 12px;">Open Raw PDF ↗</a>
+        <button type="button" class="btn-upload-action" id="closePdfViewerBtn" style="font-size:11.5px; padding:6px 12px;">✕ Hide</button>
+      </div>
+    </div>
+    <div style="width:100%; height:760px; border-radius:10px; overflow:hidden; border:1px solid var(--line); background:#1e1e1e;">
+      <iframe src="{{ url_for('view_paper') }}" width="100%" height="100%" style="border:none;" title="IEEE Paper PDF Viewer"></iframe>
+    </div>
+  </article>
+</section>
+
+<script>
+  const toggleBtn = document.getElementById('togglePdfViewerBtn');
+  const toggleLabel = document.getElementById('togglePdfLabel');
+  const closeBtn = document.getElementById('closePdfViewerBtn');
+  const viewerSection = document.getElementById('paperViewerSection');
+
+  toggleBtn.addEventListener('click', () => {
+    const isHidden = viewerSection.style.display === 'none';
+    viewerSection.style.display = isHidden ? 'grid' : 'none';
+    if (isHidden) {
+      viewerSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toggleLabel.textContent = 'Hide Embedded Reader';
+    } else {
+      toggleLabel.textContent = 'Show Embedded Reader';
+    }
+  });
+
+  closeBtn.addEventListener('click', () => {
+    viewerSection.style.display = 'none';
+    toggleLabel.textContent = 'Show Embedded Reader';
+  });
+</script>
+{% endblock %}

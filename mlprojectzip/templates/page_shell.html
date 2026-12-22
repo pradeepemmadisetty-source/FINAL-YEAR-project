@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow accent">Carbon-Aware Intelligence Platform</p>
+  <h2>Carbon Prediction</h2>
+  <p>Enter grid and weather features to get a live carbon intensity prediction from the trained Gradient Boosting model, and a low-carbon classification from the Random Forest classifier.</p>
+</section>
+
+<section class="content-grid predict-grid">
+  <article class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">Input features</p><h2>Prediction form</h2></div></div>
+    <form id="predictForm" class="predict-form">
+      <div class="form-grid">
+        {% for f in features %}
+        <div class="form-field">
+          <label for="f_{{ f }}">{{ f.replace('_',' ') }}</label>
+          <input type="number" step="any" id="f_{{ f }}" name="{{ f }}"
+                 value="{{ '%.4f'|format(sample[f]) }}" required>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn-primary" id="predictBtn">Run Prediction</button>
+    </form>
+  </article>
+
+  <article class="panel result-panel" id="resultPanel">
+    <div class="panel-heading"><div><p class="eyebrow">Model output</p><h2>Prediction result</h2></div></div>
+    <div class="result-placeholder" id="resultPlaceholder">
+      <span>◈</span>
+      <p>Fill in the features and click <strong>Run Prediction</strong> to see results.</p>
+    </div>
+    <div class="result-body" id="resultBody" style="display:none">
+      <div class="result-ci">
+        <span class="result-label">Carbon Intensity</span>
+        <strong id="res_ci" class="result-value">—</strong>
+        <span class="result-unit">gCO₂eq / kWh</span>
+      </div>
+      <div class="result-cls" id="res_cls_block">
+        <span class="badge" id="res_cls">—</span>
+        <span id="res_prob">—</span>
+      </div>
+      <div class="result-rec" id="res_rec"></div>
+      <div class="result-gauge-wrap">
+        <p class="eyebrow">vs. median ({{ sample['carbon_lag_1h']|round(0)|int }} threshold)</p>
+        <div class="gauge-bar"><div class="gauge-fill" id="gaugeFill"></div></div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<script>
+document.getElementById('predictForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('predictBtn');
+  btn.textContent = 'Running…';
+  btn.disabled = true;
+
+  const data = {};
+  new FormData(e.target).forEach((v, k) => data[k] = parseFloat(v));
+
+  try {
+    const resp = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const r = await resp.json();
+
+    document.getElementById('resultPlaceholder').style.display = 'none';
+    document.getElementById('resultBody').style.display = 'block';
+    document.getElementById('res_ci').textContent = r.carbon_intensity.toFixed(1);
+    document.getElementById('res_cls').textContent = r.classification;
+    document.getElementById('res_cls').className = 'badge badge-' + (r.classification === 'Low-carbon' ? 'low' : 'high');
+    document.getElementById('res_prob').textContent = `Low-carbon probability: ${r.low_carbon_prob}%`;
+    document.getElementById('res_rec').textContent = r.recommendation;
+    const pct = Math.min((r.carbon_intensity / 500) * 100, 100);
+    document.getElementById('gaugeFill').style.width = pct + '%';
+    document.getElementById('gaugeFill').style.background = r.classification === 'Low-carbon' ? '#0d7564' : '#a13d27';
+  } catch(err) {
+    alert('Prediction failed: ' + err);
+  } finally {
+    btn.textContent = 'Run Prediction';
+    btn.disabled = false;
+  }
+});
+</script>
+{% endblock %}
+

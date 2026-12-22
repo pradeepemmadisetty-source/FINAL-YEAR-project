@@ -1,0 +1,17 @@
+# Documentation Source-to-Chapter Map
+
+| Report Section / Chapter | Primary Evidence Sources | Planned Figures / Tables |
+|---|---|---|
+| **Preliminary Pages (Cover, Cert, Decl, Ack, Vision/Mission, PSO/PEO/PO/CO, Abstract, TOC, LOF, LOT, Abbreviations)** | `STUDENT DETAILS.txt`, `demo documentation.pdf` (template + NEC logo ONLY), `research paper.pdf` (abstract summary) | NEC Banner Logo; CO–PO/PSO mapping tables; Abbreviations table |
+| **Ch. 1: Introduction** | `research paper.pdf` §I, `PROJECT_OVERVIEW.md`, `app.py` | Fig. 1.1 Conceptual Real-Time Gap Timeline |
+| **Ch. 2: Literature Survey / Related Work** | `research paper.pdf` §II, Table I, References [1]–[29] | Table 2.1 Literature Comparison Matrix; Table 2.2 Detailed Review of Prior Works |
+| **Ch. 3: System Analysis (Existing vs. Proposed, Feasibility, COCOMO)** | `research paper.pdf` §I–III, `app.py`, `demo documentation.pdf` (COCOMO section convention — clearly labeled as illustrative estimate) | Fig. 3.1 Existing vs. Proposed Workflow; Requirements & Feasibility Tables |
+| **Ch. 4: System Requirements & Technology Stack** | `requirements.txt`, `app.py`, `templates/`, `static/css/`, `TECHNOLOGY_STACK.md` | Tech Stack, Hardware, Software & Dependency Tables |
+| **Ch. 5: System Design & Architecture** | `app.py`, `caip.db` DDL, `carbon_aware_pipeline_REVISED.ipynb`, `research paper.pdf` Fig. 1 | **Custom Diagrams:** System Architecture, ML Pipeline, DFD Level 0 & 1, Use Case, Activity, Sequence (Predict & OAuth/Auth), Class Diagram, ER Diagram (`users`), Deployment Architecture, API Architecture |
+| **Ch. 6: Methodology & Mathematical Foundations** | `research paper.pdf` §III (Eqs. 1–3), Notebook Cells 08–58, `energy_dataset.csv`, `weather_features.csv` | Bottom-up CI formula, IPCC EF table (20 fuel cols), Dataset Audit, S1 vs. S2 Feature Tables, Algorithms, Hyperparameters, Statistical Tests (DM, Bootstrap, Rolling-Origin) |
+| **Ch. 7: Detailed Implementation** | `app.py` (975 L), `templates/` (15 active), `static/css/` (3 CSS), `carbon_aware_pipeline_REVISED.ipynb` | Module Breakdown, Selected Verified Code Excerpts, Full 35-Route / REST API Reference, Auth/OAuth Security Logic, CSV Evaluator Design, Frontend Template Inventory |
+| **Ch. 8: Testing & Validation** | Live scratch verification (`verify_live.py`), Flask `test_client()` checks, artifact cross-checks | Strategy, Unit/ML Artifact Checks, Auth & Unauth API Test Cases, Negative/Error-Handling Cases, Security Checks, Discrepancy Log |
+| **Ch. 9: Results, Analysis & Output Screens** | `verified_metrics.json`, `model_metrics.json`, `paper_benchmarks.json`, `roc_data.json`, `confusion_matrix.json`, `ablation_results.json`, `energy_dataset.csv`, 8 usable `projectphotos/*.png` | High-res Data Charts (12+) + 8 Verified Application Screenshots with Detailed Walkthroughs + Complete S1/S2/Scheduling/Sensitivity Tables |
+| **Ch. 10: Conclusion & Future Scope** | `research paper.pdf` §V–VI, `MISSING_INFORMATION.md` | Objectives-Achieved Matrix, Limitations & Threats to Validity, Future Roadmap |
+| **References** | `research paper.pdf` [1]–[29] | IEEE Style Reference List (29 verified references) |
+| **Appendices A–G** | `energy_dataset.csv`, `test_samples.csv`, `app.py`, `paper_benchmarks.json`, `ablation_results.json`, `requirements.txt`, `MISSING_INFORMATION.md` | Full S2 `h=1..24` table, 19-Feature Dictionary, Complete API Endpoint Schema, Full 20-Fuel IPCC Table, Key Source Excerpts, Data Sample Rows, Environment Setup & Run Guide, Verification Summary |

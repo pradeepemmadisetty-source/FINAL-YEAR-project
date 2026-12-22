@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow accent">Feature Attribution, Ablation &amp; Causal Horizons</p>
+  <h2>Research Analytics</h2>
+  <p>Tuned Gradient Boosting feature attribution and Table V ablation (Setting S1), paired with strictly causal 1–24 h horizon benchmarks (Setting S2) and emission-factor sensitivity audits.</p>
+</section>
+
+<section class="content-grid" style="margin-bottom:20px;">
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Setting S1 · Gradient Boosting Regressor</p><h2>Top 10 Feature Importance</h2></div>
+      <span class="placeholder-tag">99.86% on Lag-1h</span>
+    </div>
+    <div class="chart-box chart-box-lg">
+      <canvas id="fiChart"></canvas>
+    </div>
+    <div class="inline-alert info" style="margin-top:14px; font-size:12.5px;">
+      <span><strong>Key S1 Finding:</strong> Only four features carry non-zero split importance (<code>carbon_lag_1h</code> 99.86%, <code>hour_cos</code>, <code>wind_forecast_error</code>, <code>hour_sin</code>). Weather and forecast-error signals are absorbed by the 1 h lag.</span>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Table V · Tuned Gradient Boosting</p><h2>Ablation Study (S1 Test Set)</h2></div>
+      <span class="placeholder-tag">R² 0.955 → 0.075</span>
+    </div>
+    <div class="chart-box chart-box-sm">
+      <canvas id="ablationChart"></canvas>
+    </div>
+    <div class="table-scroll" style="margin-top:14px;">
+      <table class="data-table">
+        <thead><tr><th>Feature Set</th><th>RMSE</th><th>MAE</th><th>R²</th></tr></thead>
+        <tbody>
+          {% for row in ablation %}
+          <tr {% if 'Full Feature Set' in row['Feature Set'] %}class="row-green"{% endif %}>
+            <td>{{ row['Feature Set'] }}</td>
+            <td>{{ '%.2f'|format(row['RMSE']) }}</td>
+            <td>{{ '%.2f'|format(row['MAE']) }}</td>
+            <td><strong>{{ '%.3f'|format(row['R2']) }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:12px; color:var(--ink-muted); margin:10px 0 0;">Removing lag/rolling features drops tuned GB R² from 0.955 to 0.075 (RMSE 13.20 → 59.74 gCO₂/kWh). <code>Only c_t-1</code> alone achieves R² = 0.953.</p>
+  </article>
+</section>
+
+<!-- ── Strictly Causal Forecasting Horizons (Setting S2, h = 1..24) ── -->
+<section class="content-grid" style="margin-bottom:20px;">
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Setting S2 · Fig. 2</p>
+        <h2>Strictly Causal Forecast RMSE Across Horizons (h = 1–24 h)</h2>
+      </div>
+      <span class="placeholder-tag">−39% GB · −49% Ridge at 24 h</span>
+    </div>
+    <div class="chart-box chart-box-lg">
+      <canvas id="s2HorizonChart"></canvas>
+    </div>
+    <p style="font-size:12.5px; color:var(--ink-soft); margin:12px 0 0; line-height:1.55;">
+      Using only observations up to issue time <code>t − h</code> plus published day-ahead solar, wind, and load forecasts for hour <code>t</code>, learned models beat persistence by ~6% at 1 h and grow to <strong>39% (Gradient Boosting)</strong> and <strong>49% (Ridge)</strong> RMSE reduction at 24 h (Diebold–Mariano <em>p</em> ≤ 0.02 at every horizon).
+    </p>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Table II &amp; Sensitivity Audit</p><h2>Data Quality &amp; Factor Robustness</h2></div>
+      <span class="placeholder-tag">35,040 Net Rows</span>
+    </div>
+    <div class="about-stats">
+      <div class="astat"><span>Raw ENTSO-E / REE Matrix</span><strong>{{ "{:,}".format(benchmarks.dataset_audit.raw_energy_rows) }} × {{ benchmarks.dataset_audit.raw_energy_cols }}</strong></div>
+      <div class="astat"><span>OpenWeather Records (5 Cities)</span><strong>{{ "{:,}".format(benchmarks.dataset_audit.weather_records) }} ({{ "{:,}".format(benchmarks.dataset_audit.weather_duplicates) }} dupes)</strong></div>
+      <div class="astat"><span>Chronological Split (70/15/15)</span><strong>{{ "{:,}".format(benchmarks.dataset_audit.train_rows) }} / {{ "{:,}".format(benchmarks.dataset_audit.val_rows) }} / {{ "{:,}".format(benchmarks.dataset_audit.test_rows) }}</strong></div>
+      <div class="astat"><span>Exclude Pumped-Storage Consumption</span><strong>Spearman ρ = {{ benchmarks.dataset_audit.sensitivity_no_pumped_rho }} ({{ benchmarks.dataset_audit.sensitivity_no_pumped_flip_pct }}% flips)</strong></div>
+      <div class="astat"><span>±20% Random EF Perturbation (50 draws)</span><strong>Mean ρ = {{ benchmarks.dataset_audit.sensitivity_perturb_rho }} ({{ benchmarks.dataset_audit.sensitivity_perturb_flip_pct }}% flips)</strong></div>
+    </div>
+    <div class="inline-alert info" style="margin-top:14px; font-size:12px;">
+      <span>Hour rankings and scheduling savings remain robust (10.7%–11.1% for 2 h/24 h GB) under ±20% IPCC lifecycle emission-factor perturbations.</span>
+    </div>
+  </article>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const fi = {{ feature_importance | tojson }};
+const ablation = {{ ablation | tojson }};
+const s2Horizons = {{ benchmarks.s2_horizons | tojson }};
+const sorted = Object.entries(fi).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+new Chart(document.getElementById('fiChart'), {
+  type: 'bar',
+  data: {
+    labels: sorted.map(x => x[0].replace(/_/g, ' ')),
+    datasets: [{
+      label: 'Relative Importance',
+      data: sorted.map(x => +(x[1] * 100).toFixed(2)),
+      backgroundColor: sorted.map((_, i) => i === 0 ? '#0b3b35' : i < 4 ? '#0d7564' : '#7cb8a8'),
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#072621',
+        callbacks: { label: (ctx) => ` ${ctx.raw}% importance` }
+      }
+    },
+    scales: {
+      x: { beginAtZero: true, max: 105, grid: { color: '#e6f0eb' }, title: { display: true, text: 'Importance (%)' } },
+      y: { grid: { display: false }, ticks: { font: { size: 11.5, weight: '600' } } }
+    }
+  }
+});
+
+new Chart(document.getElementById('ablationChart'), {
+  type: 'bar',
+  data: {
+    labels: ablation.map(r => r['Feature Set'].replace('Without ', 'No ').replace(' Feature Set (19)', '').replace(' Features', '')),
+    datasets: [{
+      label: 'Test R²',
+      data: ablation.map(r => r['R2']),
+      backgroundColor: ablation.map(r => r['R2'] < 0.2 ? '#b33922' : (r['Feature Set'].includes('Full Feature Set') ? '#0b3b35' : '#0d7564')),
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#072621',
+        callbacks: { label: (ctx) => ` R² = ${ctx.raw.toFixed(4)}` }
+      }
+    },
+    scales: {
+      y: { beginAtZero: true, max: 1.05, grid: { color: '#e6f0eb' }, title: { display: true, text: 'R² Score' } },
+      x: { grid: { display: false }, ticks: { font: { size: 10.5 } } }
+    }
+  }
+});
+
+new Chart(document.getElementById('s2HorizonChart'), {
+  type: 'line',
+  data: {
+    labels: s2Horizons.map(r => `${r.h}h`),
+    datasets: [
+      {
+        label: 'Seasonal Naive (c_t-24)',
+        data: s2Horizons.map(r => r.seasonal_naive_rmse),
+        borderColor: '#9fb3ab',
+        borderDash: [5, 5],
+        borderWidth: 2,
+        pointRadius: 0
+      },
+      {
+        label: 'Persistence (c_t-h)',
+        data: s2Horizons.map(r => r.persistence_rmse),
+        borderColor: '#b33922',
+        borderDash: [3, 3],
+        borderWidth: 2.2,
+        pointRadius: 2
+      },
+      {
+        label: 'Gradient Boosting (S2)',
+        data: s2Horizons.map(r => r.gb_rmse),
+        borderColor: '#d97706',
+        borderWidth: 2.5,
+        pointRadius: 2.5,
+        tension: 0.25
+      },
+      {
+        label: 'Ridge (S2)',
+        data: s2Horizons.map(r => r.ridge_rmse),
+        borderColor: '#0d7564',
+        borderWidth: 2.8,
+        pointRadius: 2.5,
+        tension: 0.25
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } },
+      tooltip: { backgroundColor: '#072621' }
+    },
+    scales: {
+      y: { beginAtZero: true, grid: { color: '#e6f0eb' }, title: { display: true, text: 'Test RMSE (gCO₂/kWh)' } },
+      x: { grid: { display: false }, title: { display: true, text: 'Forecast Horizon h (hours)' } }
+    }
+  }
+});
+</script>
+{% endblock %}

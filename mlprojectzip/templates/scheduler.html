@@ -1,0 +1,390 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow accent">Workload Optimization</p>
+  <h2>Carbon-Aware Scheduler & Savings Calculator</h2>
+  <p>24-hour execution window analysis combining Gradient Boosting carbon intensity forecasts with Random Forest
+    low-carbon probabilities.</p>
+</section>
+
+<!-- ── 24-Hour Trajectory Chart + Tile Grid ── -->
+<section class="content-grid" style="grid-template-columns:1fr; margin-bottom:20px;">
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">24-Hour Forecast</p>
+        <h2>Hourly Execution Windows</h2>
+      </div>
+      <span class="placeholder-tag">Random Forest + Gradient Boosting</span>
+    </div>
+
+    <div class="chart-box chart-box-sm">
+      <canvas id="schedulerTrendChart"></canvas>
+    </div>
+
+    <div class="schedule-grid" id="scheduleTimeline">
+      {% for s in schedule %}
+      <div class="schedule-hour {% if s.recommended %}hour-green{% else %}hour-red{% endif %}"
+        id="hour-box-{{ s.hour }}" data-hour="{{ s.hour }}" data-ci="{{ s.carbon_intensity }}">
+        <span class="hour-label">{{ '%02d:00'|format(s.hour) }}</span>
+        <span class="hour-ci">{{ s.carbon_intensity }} <small>g</small></span>
+        <div class="hour-bar-wrap">
+          <div class="hour-bar"
+            style="height:{{ [s.carbon_intensity / 5.5, 56]|min }}px; background:{% if s.recommended %}#0d7564{% else %}#b33922{% endif %}">
+          </div>
+        </div>
+        <span class="hour-prob">{{ s.low_carbon_prob }}%</span>
+        {% if s.recommended %}
+        <span class="hour-badge">✓ Run</span>
+        {% else %}
+        <span class="hour-badge bad">Defer</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<!-- ── Workload Carbon Savings Calculator ── -->
+<section class="content-grid" style="grid-template-columns:1fr; margin-bottom:20px;">
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Workload Optimization</p>
+        <h2>Carbon Savings Calculator</h2>
+      </div>
+      <span class="placeholder-tag">Contiguous Window Solver</span>
+    </div>
+
+    <div class="calc-grid">
+      <div class="calc-inputs">
+        <div class="calc-field">
+          <label for="workloadPreset">Workload Profile</label>
+          <select id="workloadPreset">
+            <option value="custom">Custom Configuration</option>
+            <option value="ai" selected>AI / Deep Learning Training (8 hrs · 3.5 kW)</option>
+            <option value="etl">Nightly ETL & Batch Data Pipeline (4 hrs · 2.0 kW)</option>
+            <option value="render">3D Graphics / Video Rendering (6 hrs · 2.5 kW)</option>
+            <option value="ci">CI/CD Build & Test Suite (2 hrs · 1.2 kW)</option>
+          </select>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="calc-field">
+            <label for="calcPower">Power Draw (kW)</label>
+            <input type="number" id="calcPower" min="0.1" max="1000" step="0.1" value="3.5">
+          </div>
+          <div class="calc-field">
+            <label for="calcDuration">Duration (Hours)</label>
+            <input type="number" id="calcDuration" min="1" max="24" step="1" value="8">
+          </div>
+        </div>
+
+        <div
+          style="background:var(--surface-alt); border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:12.5px; color:var(--ink-soft); line-height:1.55;">
+          <strong>Total Energy Required:</strong> <span id="calcTotalKwh" class="mono"
+            style="color:var(--ink); font-weight:700;">28.0 kWh</span>
+          <br>Scans every contiguous window across the 24-hour forecast to minimize total kg CO₂eq emitted.
+        </div>
+
+        <button type="button" class="btn-primary" id="applyWindowBtn" style="width:100%;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span>Highlight Optimal Window on Timeline</span>
+        </button>
+      </div>
+
+      <div class="calc-result-card">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <p class="eyebrow accent" style="margin:0;">Optimization Impact</p>
+            <span class="eval-tag" id="bestWindowTimeBadge" style="font-weight:700;">Best Window: —</span>
+          </div>
+
+          <div class="calc-kpi-row">
+            <div class="calc-kpi green">
+              <span>Best Window</span>
+              <strong id="calcBestEmissions">— kg</strong>
+              <small style="font-size:10.5px; color:var(--ink-soft); display:block; margin-top:2px;"
+                id="calcBestAvgCi">@ — gCO₂/kWh</small>
+            </div>
+            <div class="calc-kpi red">
+              <span>Peak Window</span>
+              <strong id="calcPeakEmissions">— kg</strong>
+              <small style="font-size:10.5px; color:var(--ink-soft); display:block; margin-top:2px;"
+                id="calcPeakAvgCi">@ — gCO₂/kWh</small>
+            </div>
+            <div class="calc-kpi green">
+              <span>CO₂ Avoided</span>
+              <strong id="calcSavedCo2">— kg</strong>
+              <small style="font-size:10.5px; color:var(--teal); font-weight:700; display:block; margin-top:2px;"
+                id="calcSavedPct">—% reduction</small>
+            </div>
+          </div>
+
+          <div class="calc-equiv">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"
+              style="flex-shrink:0;">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" />
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+            </svg>
+            <div>
+              <strong>Environmental Equivalent:</strong>
+              <span id="calcEquivText">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div
+          style="font-size:11.5px; color:var(--ink-muted); margin-top:12px; border-top:1px solid var(--line); padding-top:10px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <span>Shift-tolerant workload scheduling</span>
+          <span>Live Spain ENTSO-E grid model</span>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- ── Ranked Windows & Summary Stats ── -->
+<section class="content-grid">
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Hourly Ranking</p>
+        <h2>Best Individual Hours</h2>
+      </div>
+    </div>
+    <div class="table-scroll table-scroll-tall" style="max-height:360px; margin-top:12px;">
+      <table class="data-table" style="margin-top:0;">
+        <thead>
+          <tr>
+            <th>Hour</th>
+            <th>Carbon Intensity</th>
+            <th>Low-Carbon Prob.</th>
+            <th>Recommendation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in schedule | sort(attribute='carbon_intensity') | list %}
+          <tr class="{% if s.recommended %}row-green{% endif %}">
+            <td><strong>{{ '%02d:00'|format(s.hour) }}</strong></td>
+            <td>{{ s.carbon_intensity }} gCO₂/kWh</td>
+            <td>{{ s.low_carbon_prob }}%</td>
+            <td>{% if s.recommended %}<span class="badge badge-low">✓ Good window</span>{% else %}<span
+                class="badge badge-high">Defer</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">24-Hour Summary</p>
+        <h2>Window Coverage</h2>
+      </div>
+    </div>
+    {% set low_count = schedule | selectattr('recommended') | list | length %}
+    {% set high_count = 24 - low_count %}
+    <div class="window-stats">
+      <div class="wstat green"><strong>{{ low_count }}</strong><span>Low-carbon hrs</span></div>
+      <div class="wstat red"><strong>{{ high_count }}</strong><span>High-carbon hrs</span></div>
+      <div class="wstat"><strong>{{ (low_count / 24 * 100) | round(1) }}%</strong><span>Coverage</span></div>
+    </div>
+    <div
+      style="margin-top:18px; padding:16px; background:var(--surface-alt); border-radius:12px; border:1px solid var(--line);">
+      <p class="eyebrow">Forecast Range</p>
+      <div
+        style="display:flex; justify-content:space-between; margin-top:8px; font-size:13px; flex-wrap:wrap; gap:8px;">
+        <span>Lowest: <strong class="mono" style="color:var(--teal);">{{ (schedule | map(attribute='carbon_intensity') |
+            min) }} gCO₂/kWh</strong></span>
+        <span>Highest: <strong class="mono" style="color:var(--warning);">{{ (schedule |
+            map(attribute='carbon_intensity') | max) }} gCO₂/kWh</strong></span>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- ── Paper Benchmark: Scheduling Policy Evaluation (Table VI) ── -->
+<section class="content-grid" style="grid-template-columns:1fr; margin-top:20px;">
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Table VI · Paper Experiment (d = 2 h Jobs, 5,233 Arrivals)</p>
+        <h2>Forecast-Based Scheduling Benchmark (S2 Causal Forecasts)</h2>
+      </div>
+      <span class="placeholder-tag">Captures 74–78% of Oracle Saving</span>
+    </div>
+
+    <div class="table-scroll" style="margin-top:12px;">
+      <table class="data-table" style="margin-top:0;">
+        <thead>
+          <tr>
+            <th>Window (w)</th>
+            <th>Scheduling Policy</th>
+            <th>Carbon Reduction vs. Run-Now</th>
+            <th>Share of Oracle Captured</th>
+            <th>Mean Delay</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in benchmarks.scheduling_table %}
+          <tr class="{% if 'Ridge' in row.policy or 'GB' in row.policy %}row-green{% endif %}">
+            <td><strong>{{ row.window }}</strong></td>
+            <td>{{ row.policy }}</td>
+            <td><strong>{{ '%.1f'|format(row.reduction_pct) }}%</strong></td>
+            <td>{{ '%.1f'|format(row.captured_pct) }}%</td>
+            <td>{% if row.delay_h is not none %}{{ '%.1f'|format(row.delay_h) }} h{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:12.5px; color:var(--ink-soft); margin:12px 0 0; line-height:1.55;">
+      With a 24 h deadline window (<code>w = 24 h</code>), strictly causal S2 forecasts reduce 2 h job carbon intensity
+      by <strong>10.9% (GB)</strong> to <strong>11.5% (Ridge)</strong>—capturing 74–78% of the 14.8% oracle bound,
+      compared to 3.5% for seasonal-naive and 2.7% for a 7-day historical profile (zero deadline violations by
+      construction).
+    </p>
+  </article>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  const hourlyData = {{ schedule | tojson }};
+
+  new Chart(document.getElementById('schedulerTrendChart'), {
+    type: 'line',
+    data: {
+      labels: hourlyData.map(h => `${String(h.hour).padStart(2, '0')}:00`),
+      datasets: [{
+        label: 'Predicted Carbon Intensity (gCO₂/kWh)',
+        data: hourlyData.map(h => h.carbon_intensity),
+        borderColor: '#0d7564',
+        backgroundColor: 'rgba(13, 117, 100, 0.12)',
+        fill: true,
+        tension: 0.32,
+        borderWidth: 2.5,
+        pointRadius: 3.5,
+        pointBackgroundColor: hourlyData.map(h => h.recommended ? '#0d7564' : '#b33922'),
+        pointBorderColor: '#ffffff',
+        pointBorderWidth: 1.5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#072621',
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label: (ctx) => ` ${ctx.raw} gCO₂/kWh (${hourlyData[ctx.dataIndex].recommended ? 'Recommended' : 'Defer'})`
+          }
+        }
+      },
+      scales: {
+        y: { grid: { color: '#e6f0eb' }, ticks: { color: '#5b7069' } },
+        x: { grid: { display: false }, ticks: { color: '#4e635c', font: { size: 10.5 } } }
+      }
+    }
+  });
+
+  const presetSelect = document.getElementById('workloadPreset');
+  const powerInput = document.getElementById('calcPower');
+  const durationInput = document.getElementById('calcDuration');
+  const totalKwhSpan = document.getElementById('calcTotalKwh');
+
+  const presets = {
+    ai: { power: 3.5, duration: 8 },
+    etl: { power: 2.0, duration: 4 },
+    render: { power: 2.5, duration: 6 },
+    ci: { power: 1.2, duration: 2 }
+  };
+
+  presetSelect.addEventListener('change', (e) => {
+    const p = presets[e.target.value];
+    if (p) {
+      powerInput.value = p.power;
+      durationInput.value = p.duration;
+      updateCalculator();
+    }
+  });
+
+  [powerInput, durationInput].forEach(inp => {
+    inp.addEventListener('input', () => {
+      presetSelect.value = 'custom';
+      updateCalculator();
+    });
+  });
+
+  function updateCalculator() {
+    let power = parseFloat(powerInput.value);
+    if (!Number.isFinite(power) || power < 0.1) power = 0.1;
+    let duration = parseInt(durationInput.value, 10);
+    if (!Number.isFinite(duration) || duration < 1) duration = 1;
+    if (duration > hourlyData.length) duration = hourlyData.length;
+
+    const totalKwh = power * duration;
+    totalKwhSpan.textContent = `${totalKwh.toFixed(1)} kWh`;
+
+    let bestWindow = { start: 0, sumCi: Infinity };
+    let worstWindow = { start: 0, sumCi: -Infinity };
+
+    const n = hourlyData.length;
+    for (let i = 0; i <= n - duration; i++) {
+      let sum = 0;
+      for (let j = 0; j < duration; j++) {
+        sum += hourlyData[i + j].carbon_intensity;
+      }
+      if (sum < bestWindow.sumCi) bestWindow = { start: i, sumCi: sum };
+      if (sum > worstWindow.sumCi) worstWindow = { start: i, sumCi: sum };
+    }
+
+    const bestAvgCi = bestWindow.sumCi / duration;
+    const worstAvgCi = worstWindow.sumCi / duration;
+
+    const bestEmissionsKg = (totalKwh * bestAvgCi) / 1000;
+    const worstEmissionsKg = (totalKwh * worstAvgCi) / 1000;
+    const savedKg = Math.max(0, worstEmissionsKg - bestEmissionsKg);
+    const savedPct = worstEmissionsKg > 0 ? (savedKg / worstEmissionsKg) * 100 : 0;
+
+    document.getElementById('bestWindowTimeBadge').textContent =
+      `Best Window: ${String(bestWindow.start).padStart(2, '0')}:00 – ${String(bestWindow.start + duration).padStart(2, '0')}:00`;
+
+    document.getElementById('calcBestEmissions').textContent = `${bestEmissionsKg.toFixed(2)} kg`;
+    document.getElementById('calcBestAvgCi').textContent = `@ ${bestAvgCi.toFixed(1)} gCO₂/kWh`;
+
+    document.getElementById('calcPeakEmissions').textContent = `${worstEmissionsKg.toFixed(2)} kg`;
+    document.getElementById('calcPeakAvgCi').textContent = `@ ${worstAvgCi.toFixed(1)} gCO₂/kWh`;
+
+    document.getElementById('calcSavedCo2').textContent = `${savedKg.toFixed(2)} kg`;
+    document.getElementById('calcSavedPct').textContent = `${savedPct.toFixed(1)}% reduction`;
+
+    const milesDriven = (savedKg / 0.404).toFixed(1);
+    const treeSeedlings = (savedKg / 0.06).toFixed(0);
+    document.getElementById('calcEquivText').innerHTML =
+      `Scheduling in this optimal window avoids <strong>${savedKg.toFixed(2)} kg CO₂</strong> — equivalent to <strong>${milesDriven} miles</strong> driven in a passenger car or daily absorption by <strong>${treeSeedlings} urban trees</strong>.`;
+
+    window._currentOptimalWindow = { start: bestWindow.start, end: bestWindow.start + duration };
+  }
+
+  document.getElementById('applyWindowBtn').addEventListener('click', () => {
+    if (!window._currentOptimalWindow) return;
+    const { start, end } = window._currentOptimalWindow;
+    document.querySelectorAll('.schedule-hour').forEach(el => {
+      const h = parseInt(el.getAttribute('data-hour'), 10);
+      el.classList.toggle('is-optimal-window', h >= start && h < end);
+    });
+    document.getElementById('scheduleTimeline').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  updateCalculator();
+</script>
+{% endblock %}

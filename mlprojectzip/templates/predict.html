@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow accent">Setting S1 · One-Hour-Lag Nowcast Inference</p>
+  <h2>Carbon Intensity Prediction</h2>
+  <p>Configure the 19 operational load, temporal, historical lag (99.86% split gain on <code>carbon_lag_1h</code>), and 5-city weather features for live Gradient Boosting regression and Random Forest classification.</p>
+</section>
+
+<section class="predict-grid">
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">19 Model Features</p><h2>Telemetry Input Form</h2></div>
+      <a href="{{ url_for('page_5') }}" class="btn-upload-action" style="font-size:12px;">Batch CSV Evaluator →</a>
+    </div>
+
+    <div class="preset-toolbar">
+      <span>Quick Presets:</span>
+      <button type="button" class="compact-pill" onclick="applyPreset('low', this)">Low-Carbon Regime</button>
+      <button type="button" class="compact-pill" onclick="applyPreset('high', this)">High-Carbon Regime</button>
+      <button type="button" class="compact-pill" onclick="applyPreset('default', this)">Reset Baseline</button>
+    </div>
+
+    <form id="predictForm" class="predict-form">
+      {% set groups = [
+        ('Grid Load & Forecast Errors', ['total load actual', 'total load forecast', 'load_forecast_error', 'solar_forecast_error', 'wind_forecast_error']),
+        ('Historical Carbon Lags', ['carbon_lag_1h', 'carbon_lag_24h', 'carbon_roll_mean_24h', 'carbon_roll_std_24h']),
+        ('Temporal Signals', ['hour_sin', 'hour_cos', 'day_of_week', 'month', 'is_weekend']),
+        ('Weather Telemetry', ['temp_avg', 'wind_speed_avg', 'clouds_avg', 'rain_1h_avg', 'humidity_avg'])
+      ] %}
+      {% set ns = namespace(seen=[]) %}
+      {% for group_title, group_keys in groups %}
+      <div class="feature-group">
+        <p class="feature-group-title">{{ group_title }}</p>
+        <div class="form-grid">
+          {% for f in group_keys if f in features %}
+          {% set _ = ns.seen.append(f) %}
+          <div class="form-field">
+            <label for="f_{{ f | replace(' ', '_') }}">{{ f.replace('_', ' ') | title }}</label>
+            <input type="number" step="any" id="f_{{ f | replace(' ', '_') }}" name="{{ f }}"
+                   data-feature="{{ f }}" value="{{ '%.4f'|format(sample[f]) }}" required>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      {% set extra_features = [] %}
+      {% for f in features if f not in ns.seen %}{% set _ = extra_features.append(f) %}{% endfor %}
+      {% if extra_features %}
+      <div class="feature-group">
+        <p class="feature-group-title">Additional Features</p>
+        <div class="form-grid">
+          {% for f in extra_features %}
+          <div class="form-field">
+            <label for="f_{{ f | replace(' ', '_') }}">{{ f.replace('_', ' ') | title }}</label>
+            <input type="number" step="any" id="f_{{ f | replace(' ', '_') }}" name="{{ f }}"
+                   data-feature="{{ f }}" value="{{ '%.4f'|format(sample[f]) }}" required>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div id="predictError" class="inline-alert error" style="display:none;" role="alert">
+        <span id="predictErrorText"></span>
+      </div>
+
+      <div style="margin-top:20px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button type="submit" class="btn-primary" id="predictBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Run Prediction</span>
+        </button>
+        <span style="font-size:12px; color:var(--ink-muted);">Uses StandardScaler + GB Regressor + RF Classifier</span>
+      </div>
+    </form>
+  </article>
+
+  <article class="panel result-panel" id="resultPanel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Live Model Output</p><h2>Prediction Result</h2></div>
+      <span class="placeholder-tag" id="resModelBadge">Ready</span>
+    </div>
+
+    <div class="result-placeholder" id="resultPlaceholder">
+      <div>
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.8" style="margin-bottom:10px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <p style="margin:0; line-height:1.6;">Adjust feature inputs or choose a preset above, then click <strong>Run Prediction</strong>.</p>
+      </div>
+    </div>
+
+    <div id="resultBody" style="display:none">
+      <div class="result-ci-block">
+        <span class="eyebrow">Predicted Carbon Intensity</span>
+        <strong id="res_ci" class="result-big">—</strong>
+        <span class="result-unit">gCO₂eq / kWh</span>
+      </div>
+      <div class="result-cls-row">
+        <span class="badge" id="res_cls">—</span>
+        <span id="res_prob" class="res-prob-text">—</span>
+      </div>
+      <div class="result-rec-box" id="res_rec"></div>
+      <div class="gauge-wrap">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <p class="eyebrow">Intensity Scale (0 – 500 gCO₂/kWh)</p>
+          <span style="font-size:11px; font-weight:700; color:var(--teal);">Median {{ median_ci|default(276.4) }}</span>
+        </div>
+        <div class="gauge-bar">
+          <div class="gauge-fill" id="gaugeFill"></div>
+        </div>
+        <div class="gauge-labels"><span>0 (Clean)</span><span>{{ median_ci|default(276.4) }} Threshold</span><span>500+ (Peak)</span></div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<script>
+const PRESET_SAMPLES = {
+  default: {{ sample | tojson }},
+  low: {{ low_sample | tojson }},
+  high: {{ high_sample | tojson }}
+};
+
+function applyPreset(key, btnEl) {
+  const sample = PRESET_SAMPLES[key];
+  if (!sample) return;
+  document.querySelectorAll('.preset-toolbar .compact-pill').forEach(b => b.classList.remove('is-active'));
+  if (btnEl) btnEl.classList.add('is-active');
+  document.querySelectorAll('#predictForm input[data-feature]').forEach(inp => {
+    const f = inp.getAttribute('data-feature');
+    if (sample[f] !== undefined) {
+      inp.value = Number(sample[f]).toFixed(4);
+    }
+  });
+  runPrediction();
+}
+
+async function runPrediction() {
+  const btn = document.getElementById('predictBtn');
+  const errBox = document.getElementById('predictError');
+  const errText = document.getElementById('predictErrorText');
+  errBox.style.display = 'none';
+
+  btn.disabled = true;
+  btn.querySelector('span').textContent = 'Running…';
+
+  const data = {};
+  new FormData(document.getElementById('predictForm')).forEach((v, k) => {
+    data[k] = parseFloat(v);
+  });
+
+  try {
+    const resp = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const r = await resp.json();
+    if (!resp.ok || r.error) {
+      throw new Error(r.error || 'Prediction request failed.');
+    }
+
+    document.getElementById('resultPlaceholder').style.display = 'none';
+    document.getElementById('resultBody').style.display = 'block';
+    document.getElementById('resModelBadge').textContent = 'Inference Complete';
+    document.getElementById('res_ci').textContent = r.carbon_intensity.toFixed(1);
+
+    const cls = document.getElementById('res_cls');
+    const isLow = r.classification === 'Low-carbon';
+    cls.textContent = isLow ? '✓ Low-carbon' : '⚠ High-carbon';
+    cls.className = 'badge badge-' + (isLow ? 'low' : 'high');
+
+    document.getElementById('res_prob').textContent = `Low-carbon confidence: ${r.low_carbon_prob}%`;
+    document.getElementById('res_rec').textContent = r.recommendation;
+
+    const pct = Math.max(0, Math.min((r.carbon_intensity / 500) * 100, 100));
+    const fill = document.getElementById('gaugeFill');
+    fill.style.width = pct + '%';
+    fill.style.background = isLow ? 'var(--teal)' : 'var(--warning)';
+  } catch (err) {
+    errText.textContent = err.message;
+    errBox.style.display = 'flex';
+  } finally {
+    btn.disabled = false;
+    btn.querySelector('span').textContent = 'Run Prediction';
+  }
+}
+
+document.getElementById('predictForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  runPrediction();
+});
+</script>
+{% endblock %}

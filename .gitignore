@@ -1,0 +1,22 @@
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Word/Office temporary lock files
+~$*
+*.tmp
+
+# OS artifacts
+Thumbs.db
+.DS_Store

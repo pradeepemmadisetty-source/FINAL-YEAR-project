@@ -1,0 +1,407 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow accent">The Real-Time Gap · Setting S1 Nowcast</p>
+    <h2>Predict grid carbon intensity and identify lower-carbon execution windows.</h2>
+    <p class="lede" id="heroSubtitle">Spain ENTSO-E/REE generation mix & OpenWeather telemetry (35,040 rows · 2015–2018) · Tuned GB (RMSE 13.20) beats persistence (13.45, DM p &lt; 0.001)</p>
+  </div>
+  <div class="hero-meta-col">
+    <span class="research-badge">Best Model R²<strong>{{ summary.best_model_r2 }}%</strong></span>
+    <span class="placeholder-tag" id="activeDatasetBadge">Active: Benchmark test_samples.csv</span>
+  </div>
+</section>
+
+<section class="metric-grid" aria-label="Live model summary">
+  <article class="metric-card">
+    <div class="metric-card-top">
+      <p>Mean Carbon Intensity</p>
+      <span class="metric-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </span>
+    </div>
+    <strong id="card_mean_ci">{{ summary.mean_ci }} <small>gCO₂/kWh</small></strong>
+    <span id="card_mean_ci_sub">Predicted by Gradient Boosting</span>
+  </article>
+
+  <article class="metric-card neutral">
+    <div class="metric-card-top">
+      <p>Median Threshold</p>
+      <span class="metric-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="8 6 12 2 16 6"/><polyline points="16 18 12 22 8 18"/></svg>
+      </span>
+    </div>
+    <strong id="card_median_ci">{{ summary.median_ci }} <small>gCO₂/kWh</small></strong>
+    <span>Low / high-carbon boundary</span>
+  </article>
+
+  <article class="metric-card">
+    <div class="metric-card-top">
+      <p>Low-Carbon Windows</p>
+      <span class="metric-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+      </span>
+    </div>
+    <strong id="card_low_carbon_pct">{{ summary.low_carbon_pct }}%</strong>
+    <span id="card_low_carbon_sub">Classified favorable by Random Forest</span>
+  </article>
+
+  <article class="metric-card neutral">
+    <div class="metric-card-top">
+      <p>Evaluated Samples</p>
+      <span class="metric-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      </span>
+    </div>
+    <strong id="card_n_samples">{{ "{:,}".format(summary.n_samples | int) }}</strong>
+    <span id="card_samples_sub">Held-out benchmark test rows</span>
+  </article>
+</section>
+
+<!-- ── 3-Column Dashboard Workbench ── -->
+<section class="dashboard-grid">
+
+  <!-- Column 1: Dataset Upload & Quick Samples -->
+  <article class="panel" id="datasetUploadPanel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Dataset Input</p>
+        <h2>Live CSV Evaluator</h2>
+      </div>
+      <a href="{{ url_for('api_dataset_template') }}" class="btn-upload-action" style="font-size:11.5px; padding:5px 10px;" title="Download sample CSV template">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Template</span>
+      </a>
+    </div>
+
+    <div class="upload-zone-compact" id="dashUploadZone">
+      <div class="upload-icon-svg" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <h3 class="upload-title">Drop a CSV dataset here</h3>
+      <p class="upload-subtitle">Upload any compatible CSV to score all rows and refresh dashboard charts live.</p>
+      <label for="dashCsvFileInput" class="btn-upload-action primary" style="font-size:12px; padding:7px 14px;">
+        <span>Select CSV File</span>
+      </label>
+      <input type="file" id="dashCsvFileInput" accept=".csv" style="display:none">
+    </div>
+
+    <div style="font-size:11px; font-weight:700; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.05em;">Quick sample datasets</div>
+    <div class="compact-pills">
+      <button type="button" class="compact-pill" data-sample="test_samples" onclick="loadDashboardSample('test_samples', this)">Benchmark (5k)</button>
+      <button type="button" class="compact-pill" data-sample="energy" onclick="loadDashboardSample('energy', this)">Energy Grid</button>
+      <button type="button" class="compact-pill" data-sample="weather" onclick="loadDashboardSample('weather', this)">Weather Data</button>
+    </div>
+
+    <div id="dashUploadStatus" class="inline-alert info" style="display:none; font-size:12px; padding:9px 12px;">
+      <span id="dashUploadStatusText">Processing dataset...</span>
+    </div>
+
+    <div id="activeDatasetDetails" class="active-dataset-card" style="display:none;">
+      <div class="active-dataset-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <span id="activeDatasetName">custom_dataset.csv</span>
+      </div>
+      <div class="active-dataset-meta" id="activeDatasetMeta">19/19 model features matched.</div>
+      <div class="dashboard-upload-actions">
+        <a id="dashDownloadBtn" href="#" class="btn-upload-action primary" style="font-size:12px; padding:7px 12px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export Evaluated CSV</span>
+        </a>
+        <div style="display:flex; gap:8px;">
+          <a href="{{ url_for('page_5') }}" class="btn-upload-action" style="font-size:11.5px; padding:6px 8px; flex:1;">Explore Table →</a>
+          <button type="button" class="btn-upload-action" style="font-size:11.5px; padding:6px 8px; flex:1;" onclick="resetDashboardToBaseline()">↺ Reset</button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- Column 2: Carbon-Intensity Distribution -->
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Regression Output</p>
+        <h2 id="ciChartTitle">Carbon-Intensity Distribution</h2>
+      </div>
+      <span class="placeholder-tag" id="ciChartModelTag">Gradient Boosting</span>
+    </div>
+    <div class="chart-box">
+      <canvas id="ciChart"></canvas>
+    </div>
+    <div style="margin-top:10px; font-size:12px; color:var(--ink-muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <span>Buckets in gCO₂eq / kWh</span>
+      <span>Median split: <strong style="color:var(--ink);">{{ summary.median_ci }} gCO₂/kWh</strong></span>
+    </div>
+  </article>
+
+  <!-- Column 3: Low vs High Carbon Classifier -->
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Classifier Output</p>
+        <h2 id="clsChartTitle">Carbon Classification</h2>
+      </div>
+      <span class="placeholder-tag" id="clsChartModelTag">Random Forest</span>
+    </div>
+    <div class="doughnut-wrap">
+      <canvas id="pieChart"></canvas>
+      <div class="doughnut-center">
+        <strong id="pieCenterPct">{{ summary.low_carbon_pct }}%</strong>
+        <span>Low-Carbon</span>
+      </div>
+    </div>
+    <div id="dashRecommendationBox" class="result-rec-box" style="margin-top:12px; margin-bottom:0; font-size:12px; padding:11px 13px;">
+      <strong id="dashRecTitle" style="color:var(--forest);">✓ Favorable Clean-Energy Share ({{ summary.low_carbon_pct }}%)</strong>
+      <p id="dashRecText" style="margin:4px 0 0; color:var(--ink-soft); line-height:1.45;">
+        {% if summary.low_carbon_pct >= 50 %}
+        Low-carbon share exceeds 50% across the evaluated set. Favorable conditions for workload execution.
+        {% else %}
+        Low-carbon share is below 50%. Consider deferring flexible workloads to cleaner grid hours.
+        {% endif %}
+      </p>
+    </div>
+  </article>
+
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  const baselineStats = {
+    mean_ci: {{ summary.mean_ci }},
+    median_ci: {{ summary.median_ci }},
+    low_carbon_pct: {{ summary.low_carbon_pct }},
+    n_samples: {{ summary.n_samples | int }},
+    ci_buckets: {{ summary.ci_buckets | tojson }},
+    name: "Benchmark test_samples.csv"
+  };
+
+  const bucketsLabels = ['<150','150–200','200–250','250–300','300–350','350–400','>400'];
+
+  const ciCtx = document.getElementById('ciChart').getContext('2d');
+  const ciChart = new Chart(ciCtx, {
+    type: 'bar',
+    data: {
+      labels: bucketsLabels,
+      datasets: [{
+        label: 'Evaluated Hours',
+        data: [...baselineStats.ci_buckets],
+        backgroundColor: [
+          'rgba(13, 117, 100, 0.85)',
+          'rgba(13, 117, 100, 0.78)',
+          'rgba(22, 152, 130, 0.75)',
+          'rgba(148, 163, 156, 0.72)',
+          'rgba(205, 112, 75, 0.75)',
+          'rgba(179, 57, 34, 0.82)',
+          'rgba(138, 36, 21, 0.88)'
+        ],
+        borderRadius: 7,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#072621',
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label: (ctx) => ` ${ctx.raw.toLocaleString()} hours`
+          }
+        }
+      },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#e6f0eb' }, ticks: { precision: 0, color: '#5b7069' } },
+        x: { grid: { display: false }, ticks: { color: '#4e635c', font: { size: 11, weight: '600' } } }
+      }
+    }
+  });
+
+  const pieCtx = document.getElementById('pieChart').getContext('2d');
+  const pieChart = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Low-carbon', 'High-carbon'],
+      datasets: [{
+        data: [baselineStats.low_carbon_pct, +(100 - baselineStats.low_carbon_pct).toFixed(1)],
+        backgroundColor: ['#0d7564', '#b33922'],
+        borderWidth: 2,
+        borderColor: '#ffffff',
+        hoverOffset: 5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 11, padding: 14, font: { size: 11.5, weight: '600' } } },
+        tooltip: {
+          backgroundColor: '#072621',
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label: (ctx) => ` ${ctx.label}: ${ctx.raw}%`
+          }
+        }
+      },
+      cutout: '70%'
+    }
+  });
+
+  const dashDropZone = document.getElementById('dashUploadZone');
+  const dashFileInput = document.getElementById('dashCsvFileInput');
+  const dashStatusDiv = document.getElementById('dashUploadStatus');
+  const dashStatusText = document.getElementById('dashUploadStatusText');
+
+  ['dragenter', 'dragover'].forEach(name => {
+    dashDropZone.addEventListener(name, (e) => {
+      e.preventDefault();
+      dashDropZone.classList.add('dragover');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(name => {
+    dashDropZone.addEventListener(name, (e) => {
+      e.preventDefault();
+      dashDropZone.classList.remove('dragover');
+    });
+  });
+
+  dashDropZone.addEventListener('drop', (e) => {
+    const files = e.dataTransfer.files;
+    if (files.length > 0 && files[0].name.toLowerCase().endsWith('.csv')) {
+      uploadDashboardDataset(files[0]);
+    } else {
+      showDashStatus('Please upload a valid .csv file.', true);
+    }
+  });
+
+  dashFileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+      uploadDashboardDataset(e.target.files[0]);
+    }
+  });
+
+  function clearActiveSamplePills() {
+    document.querySelectorAll('.compact-pill').forEach(btn => btn.classList.remove('is-active'));
+  }
+
+  async function uploadDashboardDataset(file) {
+    clearActiveSamplePills();
+    showDashStatus(`Evaluating ${file.name}…`);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await fetch('/api/dataset/evaluate', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || 'Evaluation failed.');
+      applyEvaluationToDashboard(data);
+      hideDashStatus();
+    } catch (err) {
+      showDashStatus(err.message, true);
+    } finally {
+      dashFileInput.value = '';
+    }
+  }
+
+  async function loadDashboardSample(sampleType, btnEl) {
+    clearActiveSamplePills();
+    if (btnEl) btnEl.classList.add('is-active');
+    showDashStatus(`Loading ${sampleType} sample…`);
+    try {
+      const res = await fetch(`/api/dataset/sample/${sampleType}`);
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || 'Sample loading failed.');
+      applyEvaluationToDashboard(data);
+      hideDashStatus();
+    } catch (err) {
+      showDashStatus(err.message, true);
+    }
+  }
+
+  function showDashStatus(msg, isError = false) {
+    dashStatusDiv.style.display = 'flex';
+    dashStatusDiv.className = `inline-alert ${isError ? 'error' : 'info'}`;
+    dashStatusText.textContent = msg;
+  }
+
+  function hideDashStatus() {
+    setTimeout(() => { dashStatusDiv.style.display = 'none'; }, 1800);
+  }
+
+  function updateRecommendationBanner(lowPct, summaryText) {
+    const recBox = document.getElementById('dashRecommendationBox');
+    const recTitle = document.getElementById('dashRecTitle');
+    const recText = document.getElementById('dashRecText');
+    document.getElementById('pieCenterPct').textContent = `${lowPct}%`;
+
+    if (lowPct >= 50) {
+      recTitle.textContent = `✓ Favorable Clean-Energy Share (${lowPct}%)`;
+      recTitle.style.color = 'var(--forest)';
+      recBox.style.background = '#eaf8f1';
+      recBox.style.borderColor = '#a9dfc5';
+    } else {
+      recTitle.textContent = `⚠ Elevated Carbon Grid Mix (${(100 - lowPct).toFixed(1)}% High-Carbon)`;
+      recTitle.style.color = 'var(--warning)';
+      recBox.style.background = 'var(--warning-bg)';
+      recBox.style.borderColor = 'var(--warning-border)';
+    }
+    recText.textContent = summaryText;
+  }
+
+  function applyEvaluationToDashboard(data) {
+    const s = data.summary;
+    document.getElementById('card_mean_ci').innerHTML = `${s.mean_ci} <small>gCO₂/kWh</small>`;
+    document.getElementById('card_median_ci').innerHTML = `${s.median_ci} <small>gCO₂/kWh</small>`;
+    document.getElementById('card_low_carbon_pct').textContent = `${s.low_carbon_pct}%`;
+    document.getElementById('card_n_samples').textContent = s.total_rows.toLocaleString();
+    document.getElementById('card_samples_sub').textContent = `Rows from ${data.filename}`;
+    document.getElementById('activeDatasetBadge').textContent = `Active: ${data.filename} (${s.total_rows.toLocaleString()} rows)`;
+
+    const details = document.getElementById('activeDatasetDetails');
+    details.style.display = 'block';
+    document.getElementById('activeDatasetName').textContent = data.filename;
+    document.getElementById('activeDatasetMeta').textContent =
+      `${s.matched_count}/19 features matched${s.imputed_count > 0 ? ` · ${s.imputed_count} imputed` : ''} · Range ${s.min_ci}–${s.max_ci} gCO₂/kWh`;
+    document.getElementById('dashDownloadBtn').href = `/api/dataset/download/${data.eval_id}`;
+
+    if (s.ci_buckets && s.ci_buckets.length === 7) {
+      ciChart.data.datasets[0].data = s.ci_buckets;
+      ciChart.update();
+    }
+
+    pieChart.data.datasets[0].data = [s.low_carbon_pct, +(100 - s.low_carbon_pct).toFixed(1)];
+    pieChart.update();
+
+    const summaryText = s.low_carbon_pct >= 50
+      ? `Dataset shows ${s.optimal_windows_count.toLocaleString()} optimal execution windows. Recommended period for compute jobs.`
+      : `Only ${s.optimal_windows_count.toLocaleString()} low-carbon windows identified. Consider shifting flexible workloads.`;
+    updateRecommendationBanner(s.low_carbon_pct, summaryText);
+  }
+
+  function resetDashboardToBaseline() {
+    clearActiveSamplePills();
+    document.getElementById('card_mean_ci').innerHTML = `${baselineStats.mean_ci} <small>gCO₂/kWh</small>`;
+    document.getElementById('card_median_ci').innerHTML = `${baselineStats.median_ci} <small>gCO₂/kWh</small>`;
+    document.getElementById('card_low_carbon_pct').textContent = `${baselineStats.low_carbon_pct}%`;
+    document.getElementById('card_n_samples').textContent = baselineStats.n_samples.toLocaleString();
+    document.getElementById('card_samples_sub').textContent = "Held-out benchmark test rows";
+    document.getElementById('activeDatasetBadge').textContent = `Active: ${baselineStats.name}`;
+    document.getElementById('activeDatasetDetails').style.display = 'none';
+
+    ciChart.data.datasets[0].data = [...baselineStats.ci_buckets];
+    ciChart.update();
+
+    pieChart.data.datasets[0].data = [baselineStats.low_carbon_pct, +(100 - baselineStats.low_carbon_pct).toFixed(1)];
+    pieChart.update();
+
+    const msg = baselineStats.low_carbon_pct >= 50
+      ? "Low-carbon share exceeds 50% across the evaluated set. Favorable conditions for workload execution."
+      : "Low-carbon share is below 50%. Consider deferring flexible workloads to cleaner grid hours.";
+    updateRecommendationBanner(baselineStats.low_carbon_pct, msg);
+  }
+</script>
+{% endblock %}

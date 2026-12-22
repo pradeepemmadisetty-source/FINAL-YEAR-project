@@ -1,0 +1,317 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow accent">Batch Evaluation & Exploration</p>
+  <h2>Dataset Explorer & Batch Evaluator</h2>
+  <p>Upload any external CSV dataset to score it through the trained Gradient Boosting and Random Forest models, or inspect the held-out benchmark test set.</p>
+</section>
+
+<!-- ── Custom Dataset Upload & Evaluation Tool ── -->
+<section class="content-grid" style="grid-template-columns:1fr; margin-bottom:20px;">
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Interactive Batch Scoring</p>
+        <h2>Evaluate Custom CSV Datasets</h2>
+      </div>
+      <a href="{{ url_for('api_dataset_template') }}" class="btn-upload-action" title="Download standard CSV evaluation template">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Download CSV Template</span>
+      </a>
+    </div>
+
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon-svg" aria-hidden="true" style="width:48px; height:48px; margin-bottom:10px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <h3 class="upload-title" style="font-size:15px;">Drop your CSV dataset file here</h3>
+      <p class="upload-subtitle" style="max-width:520px; margin:0 auto 14px;">Our pipeline automatically matches load, lag, and weather columns (case-insensitive) and imputes any missing features from baseline medians.</p>
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+        <label for="csvFileInput" class="btn-upload-action primary">
+          <span>Choose CSV File</span>
+        </label>
+        <input type="file" id="csvFileInput" accept=".csv" style="display:none">
+      </div>
+
+      <div class="sample-pills">
+        <span>Or evaluate built-in samples:</span>
+        <button type="button" class="sample-pill-btn" onclick="loadSample('test_samples')">Test Samples (5,256 rows)</button>
+        <button type="button" class="sample-pill-btn" onclick="loadSample('energy')">Raw Energy Grid Sample</button>
+        <button type="button" class="sample-pill-btn" onclick="loadSample('weather')">Weather Features Sample</button>
+      </div>
+
+      <div id="uploadStatus" class="inline-alert info" style="display:none; max-width:520px; margin:14px auto 0;">
+        <span id="uploadStatusText">Processing dataset...</span>
+      </div>
+    </div>
+
+    <!-- Evaluation Results Container -->
+    <div id="evalResultsContainer" style="display:none; margin-top:24px;">
+      <div class="eval-summary-header">
+        <div>
+          <h3 id="evalFilename" style="font-size:16px; font-weight:750; color:var(--ink); margin:0 0 8px;">Evaluation Results</h3>
+          <div class="eval-badges" id="evalBadges"></div>
+        </div>
+        <a id="downloadResultsBtn" href="#" class="btn-upload-action primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export Evaluated CSV</span>
+        </a>
+      </div>
+
+      <div class="eval-stats-cards">
+        <div class="eval-stat-card">
+          <span>Evaluated Rows</span>
+          <strong id="evalTotalRows">—</strong>
+        </div>
+        <div class="eval-stat-card green">
+          <span>Mean Carbon Intensity</span>
+          <strong id="evalMeanCi">—</strong>
+        </div>
+        <div class="eval-stat-card green">
+          <span>Low-Carbon Share</span>
+          <strong id="evalLowCarbonPct">—</strong>
+        </div>
+        <div class="eval-stat-card">
+          <span>Optimal Windows</span>
+          <strong id="evalOptimalCount">—</strong>
+        </div>
+      </div>
+
+      <div class="eval-table-header-tools">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:12px; font-weight:650; color:var(--ink-soft);" id="evalPreviewCount">Showing preview</span>
+          <button type="button" class="compact-pill is-active" data-filter="all" onclick="setClassFilter('all', this)">All</button>
+          <button type="button" class="compact-pill" data-filter="Low-carbon" onclick="setClassFilter('Low-carbon', this)">Low-carbon</button>
+          <button type="button" class="compact-pill" data-filter="High-carbon" onclick="setClassFilter('High-carbon', this)">High-carbon</button>
+        </div>
+        <input type="text" id="evalSearchInput" class="eval-search-input" placeholder="Search preview rows...">
+      </div>
+
+      <div class="table-scroll table-scroll-tall">
+        <table class="data-table dataset-table" id="evalDataTable" style="margin-top:0;">
+          <thead id="evalThead"></thead>
+          <tbody id="evalTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- ── Benchmark Held-out Test Samples Table ── -->
+<section class="content-grid" style="grid-template-columns:1fr;">
+  <article class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Benchmark Held-Out Test Data</p><h2>{{ "{:,}".format(total) }} rows · {{ cols|length }} columns</h2></div>
+      <span class="placeholder-tag">Page {{ page }} of {{ pages }} ({{ per_page }} per page)</span>
+    </div>
+    <div class="table-scroll" style="margin-top:12px;">
+      <table class="data-table dataset-table" style="margin-top:0;">
+        <thead>
+          <tr>{% for c in cols %}<th>{{ c.replace('_',' ') }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>{% for c in cols %}<td>{{ row[c] }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      {% if page > 1 %}
+      <a href="?page=1" class="page-btn">« First</a>
+      <a href="?page={{ page - 1 }}" class="page-btn">← Prev</a>
+      {% else %}
+      <span class="page-btn disabled">« First</span>
+      <span class="page-btn disabled">← Prev</span>
+      {% endif %}
+
+      {% for p in range([1, page-2]|max, [pages+1, page+3]|min) %}
+      <a href="?page={{ p }}" class="page-btn {% if p == page %}active{% endif %}">{{ p }}</a>
+      {% endfor %}
+
+      {% if page < pages %}
+      <a href="?page={{ page + 1 }}" class="page-btn">Next →</a>
+      <a href="?page={{ pages }}" class="page-btn">Last »</a>
+      {% else %}
+      <span class="page-btn disabled">Next →</span>
+      <span class="page-btn disabled">Last »</span>
+      {% endif %}
+    </div>
+  </article>
+</section>
+
+<script>
+let currentSortedCols = [];
+let currentPreviewRows = [];
+let currentClassFilter = 'all';
+
+function escapeHtml(val) {
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const dropZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('csvFileInput');
+const statusDiv = document.getElementById('uploadStatus');
+const statusText = document.getElementById('uploadStatusText');
+
+['dragenter', 'dragover'].forEach(name => {
+  dropZone.addEventListener(name, (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+});
+
+['dragleave', 'drop'].forEach(name => {
+  dropZone.addEventListener(name, (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+  });
+});
+
+dropZone.addEventListener('drop', (e) => {
+  const files = e.dataTransfer.files;
+  if (files.length > 0 && files[0].name.toLowerCase().endsWith('.csv')) {
+    uploadAndEvaluate(files[0]);
+  } else {
+    showStatus('Please upload a valid .csv file.', true);
+  }
+});
+
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length > 0) {
+    uploadAndEvaluate(e.target.files[0]);
+  }
+});
+
+async function uploadAndEvaluate(file) {
+  showStatus(`Uploading and evaluating ${file.name}…`);
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const res = await fetch('/api/dataset/evaluate', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || 'Evaluation failed.');
+    renderEvaluationResults(data);
+    hideStatus();
+  } catch (err) {
+    showStatus(err.message, true);
+  } finally {
+    fileInput.value = '';
+  }
+}
+
+async function loadSample(sampleType) {
+  showStatus(`Loading and evaluating ${sampleType} sample…`);
+  try {
+    const res = await fetch(`/api/dataset/sample/${sampleType}`);
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || 'Sample loading failed.');
+    renderEvaluationResults(data);
+    hideStatus();
+  } catch (err) {
+    showStatus(err.message, true);
+  }
+}
+
+function showStatus(msg, isError = false) {
+  statusDiv.style.display = 'flex';
+  statusDiv.className = `inline-alert ${isError ? 'error' : 'info'}`;
+  statusText.textContent = msg;
+}
+
+function hideStatus() {
+  setTimeout(() => { statusDiv.style.display = 'none'; }, 2000);
+}
+
+function renderEvaluationResults(data) {
+  const container = document.getElementById('evalResultsContainer');
+  container.style.display = 'block';
+
+  document.getElementById('evalFilename').textContent = `Evaluation: ${data.filename}`;
+  document.getElementById('downloadResultsBtn').href = `/api/dataset/download/${data.eval_id}`;
+
+  const badgesDiv = document.getElementById('evalBadges');
+  badgesDiv.innerHTML = `
+    <span class="eval-tag">✓ ${data.summary.matched_count}/19 Model Features Matched</span>
+    ${data.summary.imputed_count > 0 ? `<span class="eval-tag warn">${data.summary.imputed_count} features imputed from baseline medians</span>` : ''}
+    <span class="eval-tag">Range: ${data.summary.min_ci} – ${data.summary.max_ci} gCO₂/kWh</span>
+  `;
+
+  document.getElementById('evalTotalRows').textContent = data.summary.total_rows.toLocaleString();
+  document.getElementById('evalMeanCi').textContent = `${data.summary.mean_ci} gCO₂`;
+  document.getElementById('evalLowCarbonPct').textContent = `${data.summary.low_carbon_pct}%`;
+  document.getElementById('evalOptimalCount').textContent = `${data.summary.optimal_windows_count.toLocaleString()} hrs`;
+  document.getElementById('evalPreviewCount').textContent = `Showing first ${data.preview.length} of ${data.summary.total_rows.toLocaleString()} rows`;
+
+  renderPreviewTable(data.columns, data.preview);
+  container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderPreviewTable(columns, rows) {
+  const thead = document.getElementById('evalThead');
+  const priorityCols = ['predicted_ci', 'classification', 'low_carbon_probability', 'recommendation'];
+  currentSortedCols = [...priorityCols.filter(c => columns.includes(c)), ...columns.filter(c => !priorityCols.includes(c))];
+  currentPreviewRows = rows;
+  currentClassFilter = 'all';
+
+  document.querySelectorAll('[data-filter]').forEach(btn => {
+    btn.classList.toggle('is-active', btn.getAttribute('data-filter') === 'all');
+  });
+  document.getElementById('evalSearchInput').value = '';
+
+  thead.innerHTML = `<tr>${currentSortedCols.map(c => `<th>${escapeHtml(c.replace(/_/g, ' '))}</th>`).join('')}</tr>`;
+  applyTableFilters();
+
+  document.getElementById('evalSearchInput').oninput = applyTableFilters;
+}
+
+function setClassFilter(filterVal, btnEl) {
+  currentClassFilter = filterVal;
+  document.querySelectorAll('[data-filter]').forEach(btn => btn.classList.remove('is-active'));
+  if (btnEl) btnEl.classList.add('is-active');
+  applyTableFilters();
+}
+
+function applyTableFilters() {
+  const q = document.getElementById('evalSearchInput').value.toLowerCase().trim();
+  const filtered = currentPreviewRows.filter(r => {
+    if (currentClassFilter !== 'all' && r.classification !== currentClassFilter) return false;
+    if (!q) return true;
+    return Object.values(r).some(v => v !== null && v !== undefined && String(v).toLowerCase().includes(q));
+  });
+  renderRows(currentSortedCols, filtered);
+}
+
+function renderRows(cols, rows) {
+  const tbody = document.getElementById('evalTbody');
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="${cols.length}" style="text-align:center; padding:24px; color:var(--ink-soft);">No matching rows found in preview.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => {
+    const isLow = r.classification === 'Low-carbon';
+    return `<tr>${cols.map(c => {
+      const raw = r[c];
+      const val = raw !== null && raw !== undefined ? escapeHtml(raw) : '—';
+      if (c === 'classification') {
+        return `<td><span class="hour-badge ${isLow ? '' : 'bad'}">${val}</span></td>`;
+      }
+      if (c === 'predicted_ci') {
+        return `<td><strong>${val}</strong></td>`;
+      }
+      if (c === 'low_carbon_probability') {
+        return `<td>${val}%</td>`;
+      }
+      return `<td>${val}</td>`;
+    }).join('')}</tr>`;
+  }).join('');
+}
+</script>
+{% endblock %}

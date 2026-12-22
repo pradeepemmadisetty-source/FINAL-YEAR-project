@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b3b35">
+  <title>{% block title %}{{ page_title }}{% endblock %} · Carbon-Aware Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="auth-body">
+  <div class="auth-shell">
+    <!-- Left brand hero panel -->
+    <div class="auth-brand">
+      <div class="auth-brand-grid" aria-hidden="true"></div>
+      <div class="auth-brand-inner">
+        <a class="auth-logo" href="{{ url_for('home') }}" title="Back to Home Page">
+          <span class="auth-logo-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a10 10 0 1 0 10 10" />
+              <path d="M12 12V2" />
+              <path d="M12 12l7.5-7.5" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </span>
+          <div>
+            <strong>Carbon-Aware</strong>
+            <small>Intelligence Platform</small>
+          </div>
+        </a>
+
+        <div class="auth-tagline">
+          <div class="auth-pill">
+            <span class="auth-pill-dot" aria-hidden="true"></span>
+            <span>ICICNCT 2026 · The Real-Time Gap</span>
+          </div>
+          <h2>Predict. Schedule.<br>Decarbonise.</h2>
+          <p>Baseline-controlled carbon intensity forecasting and workload scheduling for the Spain electricity grid (35,040 ENTSO-E &amp; OpenWeather hourly records, 2015–2018).</p>
+
+          <div class="auth-feature-list">
+            <div class="auth-feature-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Real-time 19-feature carbon intensity inference</span>
+            </div>
+            <div class="auth-feature-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>24-hour optimal execution window & CO₂ savings calculator</span>
+            </div>
+            <div class="auth-feature-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Batch CSV dataset evaluator & interactive IEEE paper reader</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="auth-stats">
+            <div class="auth-stat"><strong>0.9906</strong><span>Classifier ROC AUC</span></div>
+            <div class="auth-stat"><strong>0.9549</strong><span>Best Regressor R²</span></div>
+            <div class="auth-stat"><strong>13.20</strong><span>RMSE gCO₂/kWh</span></div>
+          </div>
+          <div class="auth-brand-footer" style="margin-top:20px;">
+            <span>Spain Grid Research · 2015–2018</span>
+            <span>ENTSO-E & OpenWeather</span>
+          </div>
+        </div>
+      </div>
+      <div class="auth-deco auth-deco-1" aria-hidden="true"></div>
+      <div class="auth-deco auth-deco-2" aria-hidden="true"></div>
+    </div>
+
+    <!-- Right form panel -->
+    <div class="auth-form-panel">
+      <div class="auth-form-wrap">
+        {% block form %}{% endblock %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Accessible In-Page Info Modal -->
+  <div class="auth-modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="auth-modal">
+      <div class="auth-modal-header">
+        <h3 id="authModalTitle">Information</h3>
+        <button type="button" class="auth-modal-close" id="authModalClose" aria-label="Close dialog">✕</button>
+      </div>
+      <p class="auth-modal-body" id="authModalBody"></p>
+      <button type="button" class="auth-submit-btn" id="authModalOk" style="padding:10px 16px;font-size:14px;">Got it</button>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const modal = document.getElementById('authModal');
+      const titleEl = document.getElementById('authModalTitle');
+      const bodyEl = document.getElementById('authModalBody');
+      const closeBtn = document.getElementById('authModalClose');
+      const okBtn = document.getElementById('authModalOk');
+
+      window.openAuthModal = function(title, body) {
+        titleEl.textContent = title;
+        bodyEl.textContent = body;
+        modal.classList.add('is-open');
+        closeBtn.focus();
+      };
+
+      function closeModal() {
+        modal.classList.remove('is-open');
+      }
+
+      closeBtn.addEventListener('click', closeModal);
+      okBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+{% extends 'auth_base.html' %}
+{% block form %}
+<div class="auth-form-header">
+  <p class="auth-eyebrow">Get started</p>
+  <h1>Create your account</h1>
+  <p class="auth-sub">Already registered? <a href="{{ url_for('login') }}" class="auth-link">Sign in</a></p>
+</div>
+
+<form method="POST" action="{{ url_for('register') }}" class="auth-form" id="registerForm" novalidate>
+
+  {% if errors.general %}
+  <div class="auth-alert auth-alert-error" role="alert">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <span>{{ errors.general }}</span>
+  </div>
+  {% endif %}
+
+  <div class="auth-field-row">
+    <div class="auth-field">
+      <label for="full_name">Full Name</label>
+      <div class="auth-input-wrap {% if errors.full_name %}has-error{% endif %}">
+        <span class="auth-input-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <input type="text" id="full_name" name="full_name" placeholder="Jane Doe"
+               autocomplete="name" value="{{ form.get('full_name','') }}" required>
+      </div>
+      {% if errors.full_name %}<p class="field-error">{{ errors.full_name }}</p>{% endif %}
+    </div>
+
+    <div class="auth-field">
+      <label for="username">Username</label>
+      <div class="auth-input-wrap {% if errors.username %}has-error{% endif %}">
+        <span class="auth-input-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+        </span>
+        <input type="text" id="username" name="username" placeholder="jdoe42"
+               autocomplete="username" minlength="3" value="{{ form.get('username','') }}" required>
+      </div>
+      {% if errors.username %}<p class="field-error">{{ errors.username }}</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="auth-field">
+    <label for="email">Email Address</label>
+    <div class="auth-input-wrap {% if errors.email %}has-error{% endif %}">
+      <span class="auth-input-icon" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      </span>
+      <input type="email" id="email" name="email" placeholder="you@example.com"
+             autocomplete="email" value="{{ form.get('email','') }}" required>
+    </div>
+    {% if errors.email %}<p class="field-error">{{ errors.email }}</p>{% endif %}
+  </div>
+
+  <div class="auth-field-row">
+    <div class="auth-field">
+      <label for="password">Password</label>
+      <div class="auth-input-wrap {% if errors.password %}has-error{% endif %}">
+        <span class="auth-input-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+        <input type="password" id="password" name="password"
+               placeholder="Min. 8 characters" autocomplete="new-password"
+               minlength="8" required>
+        <button type="button" class="toggle-pw" id="togglePw1" aria-label="Show password">
+          <svg class="eye-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-closed" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      {% if errors.password %}<p class="field-error">{{ errors.password }}</p>{% endif %}
+      <div class="strength-bar-wrap" id="strengthWrap" style="display:none">
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+        <span class="strength-label" id="strengthLabel">Weak</span>
+      </div>
+    </div>
+
+    <div class="auth-field">
+      <label for="confirm">Confirm Password</label>
+      <div class="auth-input-wrap {% if errors.confirm %}has-error{% endif %}">
+        <span class="auth-input-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+        <input type="password" id="confirm" name="confirm"
+               placeholder="Repeat password" autocomplete="new-password" required>
+        <button type="button" class="toggle-pw" id="togglePw2" aria-label="Show confirm password">
+          <svg class="eye-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-closed" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      {% if errors.confirm %}<p class="field-error">{{ errors.confirm }}</p>{% endif %}
+    </div>
+  </div>
+
+  <button type="submit" class="auth-submit-btn" id="registerBtn">
+    <span id="registerBtnText">Create Account</span>
+    <span class="btn-arrow" aria-hidden="true">→</span>
+  </button>
+
+  <p class="auth-terms">
+    By creating an account you agree to our
+    <a href="#terms" id="termsLink" class="auth-link">Terms of Service</a> and
+    <a href="#privacy" id="privacyLink" class="auth-link">Privacy Policy</a>.
+  </p>
+</form>
+
+<div class="auth-divider"><span>or continue with</span></div>
+
+<a href="{{ url_for('login_google') }}" class="auth-google-btn" id="googleSignUpBtn">
+  <svg class="google-icon" viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/>
+    <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+  </svg>
+  <span>Sign up with Google</span>
+</a>
+
+<script>
+document.getElementById('termsLink').addEventListener('click', (e) => {
+  e.preventDefault();
+  window.openAuthModal(
+    'Terms of Service',
+    'Carbon-Aware Intelligence Platform is an academic research and engineering demonstration built on historical Spain grid telemetry (2015–2018). Predictions are intended for research evaluation and workload scheduling simulation.'
+  );
+});
+
+document.getElementById('privacyLink').addEventListener('click', (e) => {
+  e.preventDefault();
+  window.openAuthModal(
+    'Privacy Policy',
+    'Account credentials and session metadata are stored exclusively in the local SQLite database of this application instance. Passwords are salted and hashed with Werkzeug before persistence.'
+  );
+});
+
+function makeToggle(btnId, inputId) {
+  document.getElementById(btnId).addEventListener('click', function() {
+    const inp = document.getElementById(inputId);
+    const isText = inp.type === 'text';
+    inp.type = isText ? 'password' : 'text';
+    this.querySelector('.eye-open').style.display = isText ? 'block' : 'none';
+    this.querySelector('.eye-closed').style.display = isText ? 'none' : 'block';
+  });
+}
+makeToggle('togglePw1', 'password');
+makeToggle('togglePw2', 'confirm');
+
+document.getElementById('password').addEventListener('input', function() {
+  const val = this.value;
+  const wrap = document.getElementById('strengthWrap');
+  const fill = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+  if (!val) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'flex';
+  let score = 0;
+  if (val.length >= 8) score++;
+  if (val.length >= 12) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const levels = [
+    { w: '20%', c: '#b33922', t: 'Weak' },
+    { w: '40%', c: '#d47a1a', t: 'Fair' },
+    { w: '60%', c: '#b89416', t: 'Good' },
+    { w: '80%', c: '#2e8b57', t: 'Strong' },
+    { w: '100%', c: '#0d7564', t: 'Excellent' }
+  ];
+  const lvl = levels[Math.min(Math.max(score - 1, 0), 4)];
+  fill.style.width = lvl.w;
+  fill.style.background = lvl.c;
+  label.textContent = lvl.t;
+  label.style.color = lvl.c;
+});
+
+const regForm = document.getElementById('registerForm');
+const regBtn = document.getElementById('registerBtn');
+const regTxt = document.getElementById('registerBtnText');
+
+regForm.addEventListener('submit', function() {
+  regBtn.disabled = true;
+  regTxt.textContent = 'Creating account…';
+});
+
+window.addEventListener('pageshow', () => {
+  regBtn.disabled = false;
+  regTxt.textContent = 'Create Account';
+});
+</script>
+{% endblock %}
